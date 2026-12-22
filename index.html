@@ -112,6 +112,7 @@
       .touch button * { pointer-events:none; }
       .tools button { touch-action:manipulation; }
       @media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px) {
+        html { touch-action:none; overscroll-behavior:none; overflow:hidden; }
         body {
           --edge:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
           --bottom:max(9px,env(safe-area-inset-bottom));
@@ -279,16 +280,21 @@ window.addEventListener('blur',function(){keys={};pressed={};Object.keys(touch).
 function preventGameZoom(event){
   if(event.cancelable) event.preventDefault();
 }
-function guardSurface(element){
-  for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick']){
-    element.addEventListener(type,preventGameZoom,{passive:false});
-  }
+// In landscape the gutters between controls are also part of the game.
+// Capture before WebKit can combine a second touch with a background tap.
+const landscapePad = window.matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px)');
+function guardGameGesture(event){
+  const playingTouch = Object.values(touch).some(Boolean);
+  const surface = event.target.closest?.('#game, #touchPad');
+  if(!landscapePad.matches && !surface && !playingTouch) return;
+  // Toolbar buttons need the browser's synthesized click for single taps.
+  if(event.target.closest?.('.tools button') && event.touches &&
+     event.touches.length<2 && !playingTouch) return;
+  preventGameZoom(event);
 }
-guardSurface(cv);
-guardSurface(document.getElementById('touchPad'));
-window.addEventListener('gesturestart',function(event){
-  if(Object.values(touch).some(Boolean)) preventGameZoom(event);
-},{passive:false});
+for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturechange','gestureend','dblclick']){
+  document.addEventListener(type,guardGameGesture,{capture:true,passive:false});
+}
 cv.addEventListener('pointerdown', function(){ ac(); if(state==='pause'){state='play';return;} anyKey(); });
 function bindBtn(id, name){
   var el = document.getElementById(id);
