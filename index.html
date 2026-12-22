@@ -105,6 +105,46 @@
       .cdesc { color:#91a9b5; font-size:8px; }
       .touch button { border-radius:4px; background:#203442; }
       @media(max-width:600px) { body { padding-top:14px; } .bar .title { font-size:15px; } .tools button { font-size:7px; padding:8px; } .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } .card.wide { grid-column:span 2; } .touch .cluster { gap:5px; } .touch button { width:48px; height:52px; } }
+      /* Keep both thumbs outside the action, including on phones with cutouts. */
+      #game { touch-action:none; }
+      @media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px) {
+        body {
+          --edge:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
+          --bottom:max(9px,env(safe-area-inset-bottom));
+          --pad:clamp(44px,7vw,68px);
+          --rail:calc(var(--edge) + 2 * var(--pad) + 14px);
+          padding:0; height:100dvh; min-height:0; overflow:hidden;
+          touch-action:none; user-select:none; -webkit-user-select:none;
+          -webkit-touch-callout:none; overscroll-behavior:none;
+        }
+        .wrap { width:100%; max-width:none; height:100%; align-items:center; justify-content:center; }
+        .bar .title,.hint,.gallery-head,.gallery,#btnTouch { display:none; }
+        .bar,.tools,.touch,.touch .cluster { display:contents; }
+        .screen {
+          width:min(calc(100vw - 2 * var(--rail)),calc((100dvh - 10px) * 16 / 9));
+          margin:0; border:0; box-shadow:0 0 0 2px #a58b62;
+        }
+        .touch button,.tools button { position:fixed; touch-action:none; z-index:2; }
+        .tools button {
+          top:max(6px,env(safe-area-inset-top)); padding:4px; height:44px;
+          width:calc(var(--rail) - var(--edge) - 8px); font-size:7px; line-height:1.6;
+        }
+        #btnSound { left:var(--edge); }
+        #btnPause { right:var(--edge); }
+        #btnRestart { left:var(--edge); top:calc(max(6px,env(safe-area-inset-top)) + 51px); }
+        .touch button {
+          width:var(--pad); height:var(--pad); border-radius:50%;
+          bottom:calc(var(--bottom) + 7dvh); border:2px solid #89a8bc;
+          background:#273952; color:#fff; font-size:17px;
+        }
+        .touch button small { font: bold 10px monospace; }
+        #tLeft { left:var(--edge); }
+        #tRight { left:calc(var(--edge) + var(--pad) + 6px); }
+        #tJump { right:var(--edge); border-color:#ffe09c; }
+        #tShoot { right:calc(var(--edge) + var(--pad) + 6px); border-color:#d4a6ff; }
+        #tShield { right:calc(var(--edge) + var(--pad) / 2); bottom:calc(var(--bottom) + 7dvh + var(--pad) + 7px); border-color:#74efe3; }
+        .touch button.on { background:#72539c; box-shadow:inset 0 2px 6px #100b24; }
+      }
     </style>
   </head>
   <body>
@@ -123,8 +163,8 @@
       </div>
       <div class="touch" id="touchPad">
         <div class="cluster">
-          <button id="tLeft" type="button">◀</button>
-          <button id="tRight" type="button">▶</button>
+          <button aria-label="Move left" id="tLeft" type="button">◀</button>
+          <button aria-label="Move right" id="tRight" type="button">▶</button>
         </div>
         <div class="cluster">
           <button id="tShield" type="button">⛨<small>SHIELD</small></button>
@@ -230,14 +270,14 @@ window.addEventListener('keydown', function(e){
 });
 window.addEventListener('keyup', function(e){ keys[e.code]=false; });
 window.addEventListener('blur',function(){keys={};pressed={};Object.keys(touch).forEach(function(k){touch[k]=false;});document.querySelectorAll('.touch button').forEach(function(b){b.classList.remove('on');});if(state==='play')state='pause';});
-cv.addEventListener('pointerdown', function(){ ac(); anyKey(); });
+cv.addEventListener('pointerdown', function(){ ac(); if(state==='pause'){state='play';return;} anyKey(); });
 function bindBtn(id, name){
   var el = document.getElementById(id);
-  function on(e){ e.preventDefault(); ac(); touch[name]=true; if(name==='jump') pressed['TouchJump']=true; el.classList.add('on'); anyKey(); }
+  function on(e){ e.preventDefault(); el.setPointerCapture(e.pointerId); ac(); touch[name]=true; if(name==='jump') pressed['TouchJump']=true; el.classList.add('on'); anyKey(); }
   function off(e){ e.preventDefault(); touch[name]=false; el.classList.remove('on'); }
   el.addEventListener('pointerdown', on);
   el.addEventListener('pointerup', off);
-  el.addEventListener('pointerleave', off);
+  el.addEventListener('lostpointercapture', off);
   el.addEventListener('pointercancel', off);
 }
 bindBtn('tLeft','left'); bindBtn('tRight','right'); bindBtn('tJump','jump');
@@ -1463,7 +1503,7 @@ function frame(ts){
     drawWorld();
     ctx.fillStyle='rgba(12,9,30,0.6)'; ctx.fillRect(0,0,VW,VH);
     txt('PAUSED', 196, 120, 16, '#fff');
-    txt('PRESS P TO RESUME', 164, 150, 8, '#cdb2ff');
+    txt('P OR TAP TO RESUME',240,150,8,'#cdb2ff','center');
   }
   pressed = {};
   stateAdvance = false;
