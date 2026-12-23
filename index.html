@@ -487,7 +487,7 @@ function buildStage(n){
   boss=null; bossActive=false; bossDefeated=false; getTimer=0; stageTime=0;
   var L;
   if(n===1){
-    L = { name:'STAGE 1', sub:'TWILIGHT RUINS', worldW:2640, theme:'day',
+    L = { name:'STAGE 1', sub:'TWILIGHT RUINS', worldW:2640, theme:'day', platformStyle:'classicStone',
       solids:[
         S(0,238,700,32), S(764,238,540,32), S(1368,238,640,32), S(2008,238,632,32),
         ledge(232,196,92), ledge(360,158,92), ledge(496,196,92),
@@ -512,7 +512,7 @@ function buildStage(n){
       start:{x:40,y:200}
     };
   } else {
-    L = { name:'STAGE 2', sub:'THE SUNKEN VAULT', worldW:2880, theme:'cave',
+    L = { name:'STAGE 2', sub:'THE SUNKEN VAULT', worldW:2880, theme:'cave', platformStyle:'classicStone',
       solids:[
         S(0,238,620,32), S(684,238,560,32), S(1308,238,620,32), S(1992,238,888,32),
         ledge(150,192,92), ledge(288,152,92),
@@ -1204,7 +1204,7 @@ function drawSolids(){
   level.solids.forEach(function(s){
     if(s.x+s.w < cam.x-20 || s.x > cam.x+VW+20) return;
     var x = s.x-cam.x;
-    stoneSlab(x, s.y, s.w, s.h, s.x);
+    // Both stages explicitly opt into Option 1; Twilight Ruins no longer relies on a default style.\n    if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x);
     // vines hanging off floating platforms
     if(s.h<=14){
       ctx.fillStyle='#2c4a26';
