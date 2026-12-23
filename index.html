@@ -304,7 +304,6 @@ window.addEventListener('keydown', function(e){
   ac();
 });
 window.addEventListener('keyup', function(e){ keys[e.code]=false; });
-window.addEventListener('blur',function(){keys={};pressed={};Object.keys(touch).forEach(function(k){touch[k]=false;});document.querySelectorAll('.touch button').forEach(function(b){b.classList.remove('on');});if(state==='play')state='pause';});
 // Pointer events drive gameplay. Suppress native pinch and double-tap
 // gestures on the play surface, including WebKit's separate gesture events.
 function preventGameZoom(event){
@@ -326,62 +325,90 @@ for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturech
   document.addEventListener(type,guardGameGesture,{capture:true,passive:false});
 }
 cv.addEventListener('pointerdown', function(){ ac(); if(state==='pause'){state='play';return;} anyKey(); });
-function bindBtn(id, name){
-  var el = document.getElementById(id);
-  const held=new Set();
-  function on(e){
+// Track each finger separately. Touch identifiers and pointer IDs are
+// different namespaces, so use just one event stream for each device.
+const pads={left:'tLeft',right:'tRight',jump:'tJump',shoot:'tShoot',shield:'tShield'};
+const controls=Object.fromEntries(Object.entries(pads).map(([name,id])=>[name,document.getElementById(id)]));
+const held=new Map();
+function syncPads(){
+  const active=new Set(held.values());
+  for(const name in controls){
+    touch[name]=active.has(name);
+    controls[name].classList.toggle('on',touch[name]);
+  }
+}
+function resetPads(){
+  held.clear();
+  syncPads();
+  delete pressed.TouchJump;
+}
+function suspendInput(){
+  keys={}; pressed={}; resetPads();
+  if(state==='play') state='pause';
+}
+window.addEventListener('blur',suspendInput);
+window.addEventListener('pagehide',suspendInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) suspendInput();});
+landscapePad.addEventListener?.('change',resetPads);
+document.addEventListener('fullscreenchange',resetPads);
+document.addEventListener('webkitfullscreenchange',resetPads);
+function beginPad(id,name){
+  held.set(id,name);
+  if(name==='left'||name==='right') lastDirection=name==='left'?-1:1;
+  if(name==='jump') pressed.TouchJump=true;
+  syncPads(); ac(); anyKey();
+}
+function slidePad(id,point){
+  const old=held.get(id);
+  if(old!=='left' && old!=='right') return;
+  const l=controls.left.getBoundingClientRect(), r=controls.right.getBoundingClientRect();
+  const x=point.clientX,y=point.clientY;
+  // Allow a little thumb drift and sliding across the gap, but release
+  // movement when the finger leaves the directional pad altogether.
+  if(x<l.left-12 || x>r.right+12 || y<l.top-12 || y>l.bottom+12){
+    held.delete(id);
+  }else{
+    const name=x<(l.right+r.left)/2?'left':'right';
+    if(name===old) return;
+    lastDirection=name==='left'?-1:1;
+    held.set(id,name);
+  }
+  syncPads();
+}
+const useTouches='ontouchstart' in window;
+if(useTouches){
+  for(const type of ['touchstart','touchmove','touchend','touchcancel']){
+    document.addEventListener(type,event=>{
+      // Reconcile against all live fingers even when another button is held.
+      const live=new Set(Array.from(event.touches,t=>'t'+t.identifier));
+      for(const id of held.keys()) if(id.startsWith('t') && !live.has(id)) held.delete(id);
+      for(const point of event.changedTouches){
+        const id='t'+point.identifier;
+        if(type==='touchstart'){
+          const name=Object.keys(controls).find(k=>controls[k].contains(point.target));
+          if(name) beginPad(id,name);
+        }else if(type==='touchmove') slidePad(id,point);
+      }
+      syncPads();
+    },{capture:true,passive:true});
+  }
+}
+for(const [name,pad] of Object.entries(controls)){
+  pad.addEventListener('pointerdown',e=>{
+    if(useTouches && e.pointerType==='touch') return;
     e.preventDefault();
-    el.setPointerCapture(e.pointerId);
-    held.add(e.pointerId);
-    ac();
-    touch[name]=true;
-    if(name==='jump') pressed.TouchJump=true;
-    el.classList.add('on');
-    anyKey();
-  }
-  function off(e){
-    held.delete(e.pointerId);
-    if(held.size) return;
-    touch[name]=false;
-    el.classList.remove('on');
-  }
-  window.addEventListener('blur',()=>held.clear());
-  el.addEventListener('pointerdown', on);
-  el.addEventListener('pointerup', off);
-  el.addEventListener('lostpointercapture', off);
-  el.addEventListener('pointercancel', off);
-}
-// Retain pointer capture across the gap so a thumb can reverse in flight.
-const directions=new Map();
-const leftPad=document.getElementById('tLeft'), rightPad=document.getElementById('tRight');
-function refreshDirection(){
-  const active=Array.from(directions.values());
-  touch.left=active.includes(-1);
-  touch.right=active.includes(1);
-  leftPad.classList.toggle('on',touch.left);
-  rightPad.classList.toggle('on',touch.right);
-}
-[leftPad,rightPad].forEach(function(pad){
-  pad.addEventListener('pointerdown',function(e){
-    e.preventDefault(); pad.setPointerCapture(e.pointerId);
-    lastDirection=pad===leftPad?-1:1;
-    directions.set(e.pointerId,lastDirection); refreshDirection(); ac(); anyKey();
+    if(pad.hasPointerCapture?.(e.pointerId)===false) pad.setPointerCapture(e.pointerId);
+    beginPad('p'+e.pointerId,name);
   });
-  pad.addEventListener('pointermove',function(e){
-    if(!directions.has(e.pointerId)) return;
-    const mid=(leftPad.getBoundingClientRect().right+rightPad.getBoundingClientRect().left)/2;
-    const dir=e.clientX<mid?-1:1;
-    if(dir!==directions.get(e.pointerId)){
-      lastDirection=dir; directions.set(e.pointerId,dir); refreshDirection();
-    }
-  });
-  for(const event of ['pointerup','pointercancel','lostpointercapture']){
-    pad.addEventListener(event,e=>{directions.delete(e.pointerId);refreshDirection();});
-  }
-});
-window.addEventListener('blur',()=>{directions.clear();refreshDirection();});
- bindBtn('tJump','jump');
-bindBtn('tShoot','shoot'); bindBtn('tShield','shield');
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove']){
+  window.addEventListener(type,e=>{
+    const id='p'+e.pointerId;
+    if(!held.has(id)) return;
+    if(type==='pointermove' && e.buttons) slidePad(id,e);
+    else {held.delete(id);syncPads();}
+  },true);
+}
 // Fullscreen the document so the touch controls stay alongside the canvas.
 (function setupFullscreen(){
   const root=document.documentElement;
@@ -431,7 +458,7 @@ bindBtn('tShoot','shoot'); bindBtn('tShield','shield');
   sync();
 })();
 document.getElementById('btnPause').addEventListener('click',function(){if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
-document.getElementById('btnTouch').addEventListener('click', function(){ document.getElementById('touchPad').classList.toggle('always'); });
+document.getElementById('btnTouch').addEventListener('click', function(){ resetPads(); document.getElementById('touchPad').classList.toggle('always'); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
 document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause') startStage(stageNum, true); });
 
@@ -561,6 +588,7 @@ function buildStage(n){
 }
 
 function startStage(n, keepState){
+  resetPads();
   stageNum = n;
   level = buildStage(n);
   player = newPlayer(level.start.x, level.start.y);
@@ -1166,39 +1194,62 @@ function drawBG(){
   }
 }
 function stoneSlab(x,y,w,h,seed){
-  // Option 1 — classic stone: broad, readable gray blocks with restrained
-  // edge moss and a few dark cracks. Keep the palette consistent in both stages.
-  var base='#596071',dark='#343b4a',shadow='#252d3a',light='#a6a8ad',top='#d2d0c8';
-  R(x,y,w,h,base);
-  // Simple stone courses, aligned to world coordinates to avoid scrolling shimmer.
-  for(var row=0;row<Math.ceil(h/10);row++){
-    var yy=y+row*10;
-    R(x,yy+9,w,1,shadow);
-    for(var wx=Math.floor(seed/28)*28-28;wx<seed+w;wx+=28){
-      var xx=wx-seed+x+(row%2?14:0),left=Math.max(x,xx),right=Math.min(x+w,xx+26);
-      if(right>left){
-        R(left,yy+2,right-left,1,'#737987');
-        R(left,yy+7,right-left,1,dark);
+  // Option 1 — chunky pixel-art masonry, matching the Twilight Ruins reference.
+  // Every face is built from hard-edged pixel clusters (no gradients or smoothing).
+  var mortar='#242b3b', edge='#151e2b', stone='#626b7e';
+  R(x,y,w,h,mortar);
+  var courseH= Math.min(10,Math.max(7,h));
+  var rowCount=Math.ceil(h/courseH);
+  for(var row=0;row<rowCount;row++){
+    var yy=y+row*courseH, hh=Math.min(courseH,h-row*courseH);
+    var offset=(row%2?11:0);
+    for(var bx=-offset;bx<w;bx+=22){
+      var xx=x+bx, bw=Math.min(21,x+w-xx);
+      if(bw<=0||xx+ bw<=x) continue;
+      var left=Math.max(x,xx), actualW=Math.min(xx+bw,x+w)-left;
+      // Deep mortar gap, block body, and a small bevel along each stone.
+      R(left+1,yy+1,actualW-1,Math.max(1,hh-1),stone);
+      R(left+1,yy+1,Math.max(1,actualW-2),1,'#9ba2ad');
+      R(left+1,yy+2,1,Math.max(1,hh-3),'#818a9b');
+      R(left+1,yy+hh-2,Math.max(1,actualW-2),1,'#41495b');
+      R(left+actualW-1,yy+2,1,Math.max(1,hh-2),edge);
+      // Tiny pixel flecks give each block a hand-laid, uneven stone face.
+      if(actualW>10&&hh>5){
+        var v=(Math.abs(seed*13+row*31+bx*7)%7);
+        R(left+4+v,yy+4,2,1,'#788296');
+        if(v%2===0) R(left+actualW-5,yy+hh-4,2,1,'#4b5669');
       }
-      if(xx>=x&&xx<x+w)R(xx,yy+1,1,8,shadow);
+      // Occasional short cracks, anchored to the world so they don't shimmer.
+      if(actualW>14&&((Math.abs(seed+bx*3+row*17)%5)===0)){
+        var cx=left+Math.min(actualW-5,5+(Math.abs(seed+bx)%9));
+        R(cx,yy+3,1,2,'#30394a');
+        R(cx+1,yy+4,2,1,'#30394a');
+      }
     }
   }
-  // Clean highlighted top edge gives the landing surface a clear silhouette.
-  R(x,y,w,5,light);R(x,y+1,w,1,top);R(x,y+5,w,1,dark);
-  // Subtle cracks, repeated predictably from the platform's world position.
-  var crackX=x+((Math.abs(seed)*7)%Math.max(12,w));
-  if(w>22){
-    R(crackX,y+2,1,3,dark);
-    R(Math.min(x+w-2,crackX+2),y+4,1,3,dark);
+  // Bright, chunky cap stones: pale upper pixels and a darker underside.
+  R(x,y,w,3,'#c2c3bd');
+  R(x,y,w,1,'#e0dfd4');
+  for(var tx=x;tx<x+w;tx+=22){
+    R(tx,y+3,Math.min(20,x+w-tx),1,'#353d4e');
+    R(tx+2,y+1,Math.min(15,x+w-tx-2),1,'#d4d2c8');
   }
-  // Moss is sparse and limited to the ends, as in the classic-stone concept.
-  if(w>34){
-    R(x+2,y+1,Math.min(7,w/5),2,'#71865d');
-    R(x+4,y+3,3,2,'#526b4d');
-    R(x+w-8,y+1,6,2,'#71865d');
-    R(x+w-5,y+3,3,2,'#526b4d');
+  // Moss grows in irregular pixel clusters at a few ledge corners.
+  if(w>30){
+    var patches=[x+1,x+w-10];
+    for(var p=0;p<patches.length;p++){
+      var mx=patches[p];
+      R(mx,y,5,2,'#9bb66e');
+      R(mx+2,y+2,5,2,'#718f59');
+      R(mx+1,y+3,2,2,'#526f4b');
+      R(mx+5,y+1,2,2,'#c0c78a');
+    }
   }
-  if(h>20)R(x,y+h-2,w,2,shadow);
+  if(h>20){
+    R(x,y+h-2,w,2,'#171f2d');
+    // A few hanging moss pixels on the deep floor blocks.
+    if(w>80){R(x+Math.floor(w*.28),y+h-3,3,2,'#718f59');R(x+Math.floor(w*.28)+2,y+h-1,2,1,'#526f4b');}
+  }
 }
 function drawSolids(){
   level.solids.forEach(function(s){
