@@ -504,7 +504,8 @@ function buildStage(n){
   if(n===1){
     L = { name:'STAGE 1', sub:'TWILIGHT RUINS', worldW:2640, theme:'day', platformStyle:'classicStone',
       solids:[
-        S(0,238,700,32), S(764,238,540,32), S(1368,238,640,32), S(2008,238,632,32),
+        // Continuous full-width stone floor across all of Twilight Ruins.
+        S(0,238,2640,32),
         ledge(232,196,92), ledge(360,158,92), ledge(496,196,92),
         ledge(932,196,92), ledge(1060,158,92),
         ledge(1532,196,92), ledge(1660,158,92), ledge(1796,196,92),
