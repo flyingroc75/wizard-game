@@ -1,0 +1,12 @@
+{
+  "name": "Wizard C — The Ruin Chronicles",
+  "short_name": "Wizard C",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#101628",
+  "background_color": "#101628",
+  "icons": [{"src":"wizard.png","type":"image/png","sizes":"192x192"}]
+}

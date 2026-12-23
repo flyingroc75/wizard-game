@@ -4,7 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#101628" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Wizard C" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./game.webmanifest" />
+    <link rel="apple-touch-icon" href="./wizard.png" />
+    <link rel="icon" href="./wizard.png" />
     <title>Wizard C · Twilight Ruins</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -111,6 +117,12 @@
       }
       .touch button * { pointer-events:none; }
       .tools button { touch-action:manipulation; }
+      #installHint { color:#ffdfa2; font:600 14px/1.4 system-ui; text-align:center; }
+      @media (orientation:portrait), (min-height:511px) and (any-pointer:fine) {
+        html.game-full .gallery, html.game-full .gallery-head, html.game-full .hint { display:none; }
+        html.game-full body { padding:8px; justify-content:center; min-height:100dvh; }
+        html.game-full .wrap { max-width:min(100%,calc((100dvh - 135px)*16/9)); }
+      }
       @media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px) {
         html { touch-action:none; overscroll-behavior:none; overflow:hidden; }
         body {
@@ -135,6 +147,18 @@
           width:calc(var(--rail) - var(--edge) - 8px); font-size:7px; line-height:1.6;
         }
         #btnSound { left:var(--edge); }
+        #btnFull, #installHint {
+          position:fixed; right:var(--edge); top:calc(max(6px,env(safe-area-inset-top)) + 51px);
+          width:calc(var(--rail) - var(--edge) - 8px);
+        }
+        #installHint { font-size:11px; line-height:1.2; }
+        @media (max-height:270px) {
+          #installHint { display:none; }
+          .tools button { height:34px; min-height:0; }
+          #btnFull { top:43px; }
+          .touch button { bottom:var(--bottom); }
+          #tShield { bottom:calc(var(--bottom) + var(--pad) + 4px); }
+        }
         #btnPause { right:var(--edge); }
         #btnRestart { left:var(--edge); top:calc(max(6px,env(safe-area-inset-top)) + 51px); }
         .touch button {
@@ -160,6 +184,8 @@
           <button id="btnSound" type="button">SOUND: ON</button>
           <button id="btnTouch" type="button">TOUCH PAD</button>
           <button id="btnPause" type="button">PAUSE / P</button>
+          <button id="btnFull" type="button" hidden>FULLSCREEN</button>
+          <span id="installHint" role="status" hidden>For fullscreen in Safari, tap Share → Add to Home Screen → Open as Web App.</span>
           <button id="btnRestart" type="button">RESTART STAGE</button>
         </div>
       </div>
@@ -356,6 +382,54 @@ function refreshDirection(){
 window.addEventListener('blur',()=>{directions.clear();refreshDirection();});
  bindBtn('tJump','jump');
 bindBtn('tShoot','shoot'); bindBtn('tShield','shield');
+// Fullscreen the document so the touch controls stay alongside the canvas.
+(function setupFullscreen(){
+  const root=document.documentElement;
+  const button=document.getElementById('btnFull');
+  const hint=document.getElementById('installHint');
+  const enter=root.requestFullscreen || root.webkitRequestFullscreen;
+  const leave=document.exitFullscreen || document.webkitExitFullscreen;
+  const supported=enter && leave && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled);
+  const standalone=window.matchMedia('(display-mode: standalone)');
+  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const active=()=>document.fullscreenElement || document.webkitFullscreenElement;
+  let locked=false;
+  function sync(){
+    const full=!!active();
+    const installed=standalone.matches || navigator.standalone;
+    root.classList.toggle('game-full',full);
+    button.hidden=!supported || (!!installed && !full);
+    button.textContent=full?'EXIT FULL':'FULLSCREEN';
+    hint.hidden=!!(full || installed || supported || !apple);
+    if(!full && locked){
+      locked=false;
+      screen.orientation.unlock();
+    }
+  }
+  document.addEventListener('fullscreenchange',sync);
+  document.addEventListener('webkitfullscreenchange',sync);
+  standalone.addEventListener?.('change',sync);
+  button.addEventListener('click',async function(){
+    try {
+      if(active()){ await leave.call(document); return; }
+      await enter.call(root);
+    } catch {
+      hint.textContent='Fullscreen unavailable. Try opening the game from your Home Screen.';
+      hint.hidden=false;
+      button.hidden=true;
+      return;
+    }
+    if(active() && navigator.maxTouchPoints && screen.orientation?.lock){
+      try {
+        await screen.orientation.lock('landscape');
+        locked=true;
+        sync();
+      } catch { /* Manual rotation remains available. */ }
+    }
+  });
+  sync();
+})();
 document.getElementById('btnPause').addEventListener('click',function(){if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
 document.getElementById('btnTouch').addEventListener('click', function(){ document.getElementById('touchPad').classList.toggle('always'); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
