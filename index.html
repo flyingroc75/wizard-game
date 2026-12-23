@@ -151,20 +151,31 @@
       @media (orientation:landscape) {
         html.touched {touch-action:none;overscroll-behavior:none;overflow:hidden}
         .touched body {
-          padding:env(safe-area-inset-top) max(3px,env(safe-area-inset-right)) 0 max(3px,env(safe-area-inset-left));
-          height:100dvh;min-height:0;overflow:hidden;touch-action:none;user-select:none;
+          padding:0;height:100vh;height:100dvh;min-height:0;overflow:hidden;touch-action:none;user-select:none;
         }
-        .touched .wrap {max-width:none;height:100%;gap:0;align-items:center;justify-content:center}
-        .touched .title,.touched .hint,.touched .gallery-head,.touched .gallery {display:none}
-        .touched .bar {padding:0;border:0;width:100%;justify-content:center;height:40px;flex:none}
-        .touched .tools {align-items:center;justify-content:center;flex-wrap:nowrap;gap:5px}
-        .touched .tools button {padding:4px 7px;box-shadow:none;font-size:clamp(6px,1vw,9px);line-height:1.4}
-        .touched #installHint {font-size:10px;line-height:1.15;max-width:28vw}
-        .touched .screen {
-          width:min(100%,calc((100dvh - 40px - env(safe-area-inset-top))*16/9));
-          margin:0;border:0;box-shadow:none;flex:none;
+        .touched .wrap {max-width:none;height:100%;gap:0;position:relative}
+        .touched .title,.touched .hint,.touched .gallery-head,.touched .gallery,.touched #installHint {display:none}
+        .touched .bar {
+          position:absolute;z-index:2;top:max(5px,env(safe-area-inset-top));
+          right:max(8px,env(safe-area-inset-right));padding:0;border:0;
         }
-        .touch {--pad:clamp(56px,min(9vw,19dvh),78px);--inset:max(8px,env(safe-area-inset-bottom))}
+        .touched .tools {flex-wrap:nowrap;gap:5px}
+        .touched .tools button {
+          padding:0;width:34px;height:34px;box-shadow:none;border-radius:50%;
+          background:#09142cb0;font-size:0;color:#fff;
+        }
+        .touched .tools button::before {font: bold 18px/1 system-ui}
+        .touched #btnPause::before {content:"Ⅱ"}
+        .touched #btnSound::before {content:"♪"}
+        .touched #btnSound[aria-pressed="false"]::before {text-decoration:line-through;color:#ff9988}
+        .touched #btnRestart::before {content:"↻"}
+        .touched #btnFull::before {content:"⛶"}
+        .touched .screen {width:100%;height:100%;aspect-ratio:auto;margin:0;border:0;box-shadow:none;flex:none}
+        .touched .touch {
+          left:env(safe-area-inset-left);right:env(safe-area-inset-right);
+          bottom:env(safe-area-inset-bottom);
+          --pad:clamp(48px,min(9vw,19dvh),78px);--inset:10px;
+        }
       }
     </style>
   </head>
@@ -299,6 +310,23 @@ function preventGameZoom(event){
 // In landscape the gutters between controls are also part of the game.
 // Capture before WebKit can combine a second touch with a background tap.
 const landscapePad=window.matchMedia('(orientation:landscape)');
+// Preserve vertical reach and square pixels on landscape phones.
+let hudLeft=0, cameraMargin=0;
+new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect;
+  if(!height || !width) return;
+  const mobile=landscapePad.matches && document.documentElement.classList.contains('touched');
+  VW=mobile ? Math.round(VH*width/height) : 480;
+  if(cv.width!==VW){
+    cv.width=VW;
+    ctx.imageSmoothingEnabled=false;
+  }
+  hudLeft=mobile ? Math.round(parseFloat(getComputedStyle(document.querySelector('.touch')).left)*VW/width) : 0;
+  // Leave room for both thumbs even at the level boundaries.
+  cameraMargin=mobile ? Math.min(Math.floor(VW*.35), Math.ceil(
+    (document.getElementById('tStick').getBoundingClientRect().right+24)*VW/width
+  )) : 0;
+}).observe(cv);
 function showPads(){document.documentElement.classList.add('touched');}
 if(window.matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints>0) showPads();
 window.addEventListener('touchstart',showPads,{once:true,passive:true});
@@ -447,7 +475,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
   sync();
 })();
 document.getElementById('btnPause').addEventListener('click',function(){if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
-document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
+document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.setAttribute('aria-pressed',String(soundOn)); this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
 document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause') startStage(stageNum, true); });
 
 function anyKey(){ stateAdvance = true; }
@@ -1130,33 +1158,33 @@ function drawBG(){
   if(!cave){
     // A stepped sun and horizontal cloud ribbons keep the entire scene on the pixel grid.
     R(365,37,26,4,'#f5d7aa');R(359,41,38,20,'#f5d7aa');R(365,61,26,4,'#f5d7aa');
-    for(var c=0;c<8;c++){var cx=((c*103-cam.x*.06)%560+560)%560-40;
+    for(var c=0;c<(VW+80)/70;c++){var cx=((c*103-cam.x*.06)%(VW+80)+(VW+80))%(VW+80)-40;
       R(cx,32+c%3*17,30+c%4*9,2,'#e5af9f');R(cx+10,36+c%3*17,45,1,'#d49699');}
-    for(var i=-1;i<5;i++)mountain(i*175-Math.round(cam.x*.10)%175,151,225,76,'#817895');
-    for(var i=-1;i<6;i++)mountain(i*140-Math.round(cam.x*.18)%140,188,185,72,'#5a647f');
-    for(var i=-1;i<5;i++){
+    for(var i=-1;i<VW/175+2;i++)mountain(i*175-Math.round(cam.x*.10)%175,151,225,76,'#817895');
+    for(var i=-1;i<VW/140+2;i++)mountain(i*140-Math.round(cam.x*.18)%140,188,185,72,'#5a647f');
+    for(var i=-1;i<VW/170+2;i++){
       var x=i*170-Math.round(cam.x*.28)%170;
       templeArch(x,104+i%2*12,78,132,'#47546c','#647088');
       R(x+5,98+i%2*12,5,11,'#47546c');R(x+59,95+i%2*12,8,17,'#47546c');
       R(x+78,153,92,6,'#47546c');R(x+78,153,92,2,'#647088');
     }
   }else{
-    for(var i=-1;i<8;i++){
+    for(var i=-1;i<VW/86+2;i++){
       var x=i*86-Math.round(cam.x*.20)%86;
       templeArch(x,48,69,185,'#213f50','#305869');
       R(x+27,91,14,21,'#172e40');R(x+32,97,4,9,'#428b90');
     }
     R(0,222,VW,48,'#1d4958');
-    for(var i=0;i<30;i++){var x=(i*67-Math.round(cam.x*.25)+Math.round(runTime*3))%510;
+    for(var i=0;i<30;i++){var x=(i*67-Math.round(cam.x*.25)+Math.round(runTime*3))%(VW+30);
       R(x,226+(i*13)%42,9+i%5*3,1,i%3?'#306575':'#4b8b8b');}
-    for(var i=-1;i<8;i++){
+    for(var i=-1;i<VW/95+2;i++){
       var x=i*95-Math.round(cam.x*.38)%95;
       R(x,0,14,18+i%3*7,'#142a39');R(x+3,18+i%3*7,8,8,'#142a39');
       R(x+28,203,6,24,'#41918e');R(x+30,197,3,30,'#8ed4c1');R(x+35,212,5,15,'#2f6b79');
     }
   }
   if(!cave){
-    for(var q=-1;q<3;q++){
+    for(var q=-1;q<VW/520+2;q++){
       var tx=q*520-Math.round(cam.x*.33)%520+250;
       R(tx,128,88,110,'#455068');R(tx+9,112,70,16,'#4e5771');R(tx+18,99,52,13,'#4e5771');
       R(tx+28,92,32,7,'#58617a');R(tx+35,85,18,7,'#58617a');
@@ -1178,7 +1206,7 @@ function drawBG(){
     for(var f=0;f<5;f++){R(px+29+f*3,229-f%3*3,2,9+f%3*3,cave?'#315e60':'#3d665b');}
   }
   for(var m=0;m<12;m++){
-    var mx=((m*97-cam.x*.32+Math.sin(runTime*.5+m)*5)%500+500)%500;
+    var mx=((m*97-cam.x*.32+Math.sin(runTime*.5+m)*5)%VW+VW)%VW;
     R(mx,95+(m*37)%130+Math.sin(runTime+m)*3,1,m%3?1:2,cave?'#8ed4c1':'#ffdf9a');
   }
 }
@@ -1256,6 +1284,9 @@ function stoneSlab(x,y,w,h,seed){
   }
 }
 function drawSolids(){
+  // Decorative foundations outside the playable area have no collision.
+  if(cam.x<0) stoneSlab(0,238,-cam.x,32,0);
+  if(cam.x+VW>level.worldW) stoneSlab(level.worldW-cam.x,238,cam.x+VW-level.worldW,32,level.worldW);
   level.solids.forEach(function(s){
     if(s.x+s.w < cam.x-20 || s.x > cam.x+VW+20) return;
     var x = s.x-cam.x;
@@ -1642,6 +1673,7 @@ function stars(x,y){
   }
 }
 function drawHUD(){
+  ctx.save(); ctx.translate(hudLeft,0);
   R(6,6,63,shieldUnlocked?33:19,'#100d26dc');
   for(let i=0;i<3;i++){
     const hp=player.hp-i*2;
@@ -1654,19 +1686,30 @@ function drawHUD(){
     R(22,28,43*player.mana/100,6,player.mana<20?'#ffb354':'#42d2ce');
     R(22,28,43*player.mana/100,1,'#edffff');
   }
+  ctx.restore();
   if(bossActive && boss && !boss.dead){
+    centerPanel();
     R(146,7,188,13,'#140f28');
     glyph(bossExposed()?'gem':'shield',154,14,bossExposed()?'#ffac42':'#75eee7');
     for(let i=0;i<boss.maxhp;i++){
       R(161+i*9,10,8,7,i<boss.hp?'#e66437':'#493342');
       if(i<boss.hp)R(161+i*9,10,8,2,'#ffce79');
     }
+    ctx.restore();
   }
 }
 
 /* ---------- screens ---------- */
+// Menus are authored in a centered 480-pixel frame.
+function centerPanel(){
+  ctx.save();
+  const scale=Math.min(1,VW/480);
+  ctx.translate(Math.round((VW-480*scale)/2),Math.round((VH-270*scale)/2));
+  ctx.scale(scale,scale);
+}
 function drawTitle(){
   drawBGforTitle();
+  centerPanel();
   R(54,30,372,164,'rgba(16,26,41,.91)');R(54,30,372,2,'#c9ad7c');R(54,192,372,2,'#c9ad7c');
   txt('WIZARD C',240,56,24,'#ffe2ad','center');
   txt('THE RUIN CHRONICLES',240,91,8,'#8ed4c1','center');
@@ -1675,6 +1718,7 @@ function drawTitle(){
   drawMiniGolem(299,109);
   R(130,214,220,24,'#172c3b');R(130,214,220,1,'#8ed4c1');R(130,237,220,1,'#8ed4c1');
   if(Math.floor(runTime*2)%2===0)txt('PRESS ENTER OR TAP TO START',240,223,8,'#ffe2ad','center');
+  ctx.restore();
 }
 function drawBGforTitle(){
   if(!level) { level = buildStage(1); player = newPlayer(40,200); }
@@ -1700,12 +1744,15 @@ function drawIntro(){
   ctx.fillRect(0,0,VW,VH);
   drawBG(); drawSolids();
   R(0,107,VW,55,'#100d26dc');
+  centerPanel();
   txt(level.sub,240,126,16,'#ffe2ad','center');
   txt('ENTER / TAP',240,231,8,'#fff','center');
+  ctx.restore();
 }
 function drawGet(){
   drawBG();
   R(0,39,VW,193,'#100d26dd');
+  centerPanel();
   txt('SHIELD',240,56,16,'#9fffee','center');
   drawWizard(206,122,{face:1,shieldUp:true});
   const phase=(runTime*1.4)%1;
@@ -1713,24 +1760,29 @@ function drawGet(){
   else glyph('spark',245,133,'#fff',1,2);
   txt('HOLD K / L',240,177,8,'#9fffee','center');
   txt('ENTER / TAP',240,208,8,'#fff','center');
+  ctx.restore();
 }
 function drawOver(){
   drawWorld();
   ctx.fillStyle='rgba(20,4,10,0.7)'; ctx.fillRect(0,0,VW,VH);
+  centerPanel();
   txt('GAME OVER', 158, 100, 16, '#ff5a76');
   txt(stageNum===1 ? 'THE RUINS CLAIM ANOTHER WIZARD…' : 'THE VAULT GOES DARK…', 96, 132, 8, '#fff');
   if(Math.floor(runTime*2)%2===0) txt('PRESS ENTER / TAP TO RETRY ' + level.name, 92, 168, 8, '#ffd76a');
+  ctx.restore();
 }
 function drawClear(){
   ctx.fillStyle='#101736'; ctx.fillRect(0,0,VW,VH);
   for(var i=0;i<50;i++){ ctx.fillStyle = i%3?'#4de8e0':'#ffe27a'; ctx.fillRect((i*53)%VW, (i*37)%VH, 2, 2); }
+  centerPanel();
   txt('ADVENTURE CLEAR!', 108, 62, 16, '#ffe27a');
   drawWizard(222, 108, { face:1, runPhase:false, airborne:false, shooting:false, shieldUp:true, invuln:false });
   txt('TIME: ' + Math.floor(runTime) + 's · THANKS FOR PLAYING!', 96, 198, 8, '#9be7ff');
   if(Math.floor(runTime*2)%2===0) txt('PRESS ENTER / TAP TO PLAY AGAIN', 104, 230, 8, '#ffffff');
+  ctx.restore();
 }
 function drawWorld(){
-  cam.x = clamp(player.x + player.w/2 - VW/2, 0, Math.max(0, level.worldW - VW));
+  cam.x = clamp(player.x + player.w/2 - VW/2, -cameraMargin, Math.max(0, level.worldW - VW) + cameraMargin);
   var sx=0, sy=0;
   if(shake>0){ sx = (Math.random()-0.5)*shake*2; sy = (Math.random()-0.5)*shake; }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
@@ -1790,8 +1842,10 @@ function frame(ts){
   else if(state==='pause'){
     drawWorld();
     ctx.fillStyle='rgba(12,9,30,0.6)'; ctx.fillRect(0,0,VW,VH);
+    centerPanel();
     txt('PAUSED', 196, 120, 16, '#fff');
     txt('P OR TAP TO RESUME',240,150,8,'#cdb2ff','center');
+    ctx.restore();
   }
   pressed = {};
   stateAdvance = false;
