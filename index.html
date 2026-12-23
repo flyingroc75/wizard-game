@@ -1645,7 +1645,19 @@ function drawShots(){
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ var heart=SPR.heartDrop; if(heart && heart.complete && heart.naturalWidth) ctx.drawImage(heart,x,pk.y+bob,16,14); }
-    else { R(x+3, pk.y+bob, 3, 8, '#4de8e0'); R(x+1, pk.y+2+bob, 7, 3, '#4de8e0'); R(x+3, pk.y+3+bob, 3, 2, '#eafffd'); }
+    else {
+      var my = pk.y+bob;
+      // Option 1: compact glowing mana orb, drawn as crisp pixel-art blocks.
+      R(x+4, my, 4, 1, '#12b8d8');
+      R(x+2, my+1, 8, 1, '#19d4e8');
+      R(x+1, my+2, 10, 7, '#19d4e8');
+      R(x+2, my+9, 8, 2, '#12b8d8');
+      R(x+4, my+11, 4, 1, '#087eaf');
+      R(x+8, my+3, 2, 5, '#087eaf');
+      R(x+3, my+3, 5, 5, '#4de8e0');
+      R(x+3, my+3, 3, 2, '#eafffd');
+      R(x+2, my+6, 2, 2, '#a5fbf5');
+    }
   });
   parts.forEach(function(p){
     ctx.globalAlpha = clamp(p.life/p.maxlife, 0, 1);
