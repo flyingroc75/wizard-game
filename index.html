@@ -58,21 +58,6 @@
         font-size:9px; line-height:1.9; text-align:center; opacity:.85;
       }
       .hint b{ color:var(--accent); font-weight:normal; }
-      /* Touch controls */
-      .touch{
-        display:none; width:100%; max-width:960px;
-        justify-content:space-between; gap:10px; user-select:none; -webkit-user-select:none; touch-action:none;
-      }
-      .touch .cluster{ display:flex; gap:10px; }
-      .touch button{
-        font-family:inherit; font-size:13px; width:60px; height:60px; border-radius:50%;
-        border:2px solid var(--bronze); background:var(--panel); color:var(--ink);
-        box-shadow:0 3px 0 rgba(0,0,0,.55); cursor:pointer; touch-action:none;
-      }
-      .touch button.on{ background:var(--accent); transform:translateY(2px); }
-      .touch button small{ display:block; font-size:7px; margin-top:3px; }
-      @media (pointer:coarse){ .touch{ display:flex; } }
-      .touch.always{ display:flex; }
       /* Sprite gallery — canvases painted by the game's own draw code */
       .gallery-head{ margin-top:8px; display:flex; flex-direction:column; gap:6px; }
       .gallery-title{ font-size:11px; letter-spacing:.5px; color:var(--accent2); }
@@ -109,9 +94,37 @@
       .card { border:1px solid #4c656d; border-radius:0; background:#132432; padding:12px; }
       canvas.spr { border-radius:0; background:#132432; }
       .cdesc { color:#91a9b5; font-size:8px; }
-      .touch button { border-radius:4px; background:#203442; }
-      @media(max-width:600px) { body { padding-top:14px; } .bar .title { font-size:15px; } .tools button { font-size:7px; padding:8px; } .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } .card.wide { grid-column:span 2; } .touch .cluster { gap:4px; } .touch { gap:4px; } .touch button { width:clamp(50px,15vw,60px); height:60px; } }
-      /* Keep both thumbs outside the action, including on phones with cutouts. */
+
+      @media(max-width:600px) { body { padding-top:14px; } .bar .title { font-size:15px; } .tools button { font-size:7px; padding:8px; } .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } .card.wide { grid-column:span 2; } }
+      /* Transparent input layer, anchored to the rendered canvas. */
+      .touch {
+        --pad:clamp(44px,12vw,72px);
+        --gap:clamp(5px,1vw,10px);
+        --inset:clamp(6px,2vw,20px);
+        display:none; position:absolute; inset:0; pointer-events:none;
+      }
+      @media (any-pointer:coarse) { .touch {display:block} }
+      html.touched .touch {display:block}
+      .touch button {
+        position:absolute; pointer-events:auto;
+        width:var(--pad); height:var(--pad); padding:0;
+        bottom:var(--inset); border:2px solid currentColor;
+        background:#09142c85; color:#e4f4ff; opacity:.76;
+        border-radius:50%; font:bold calc(var(--pad)*.38)/1 system-ui;
+        box-shadow:0 2px 3px #05081688,inset 0 0 0 3px #10142666;
+        text-shadow:0 1px 3px #080817; -webkit-tap-highlight-color:transparent;
+        transition:transform 65ms,opacity 65ms;
+      }
+      .touch button small {display:block;font:bold clamp(9px,1.45vw,12px)/1.2 monospace}
+      #tLeft {left:var(--inset)}
+      #tRight {left:calc(var(--inset) + var(--pad) + var(--gap))}
+      #tJump {
+        left:calc(var(--inset) + (var(--pad) + var(--gap))/2);
+        bottom:calc(var(--inset) + var(--pad) + var(--gap));color:#ffe09c;
+      }
+      #tShoot {right:var(--inset);color:#efcdff}
+      #tShield {right:calc(var(--inset) + var(--pad) + var(--gap));color:#7effec}
+      .touch button.on {transform:scale(1.09);opacity:1;background:#493583ad}
       #game, .screen, .touch button, .touch button * {
         touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
       }
@@ -123,56 +136,23 @@
         html.game-full body { padding:8px; justify-content:center; min-height:100dvh; }
         html.game-full .wrap { max-width:min(100%,calc((100dvh - 135px)*16/9)); }
       }
-      @media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px) {
-        html { touch-action:none; overscroll-behavior:none; overflow:hidden; }
-        body {
-          --edge:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
-          --bottom:max(9px,env(safe-area-inset-bottom));
-          --pad:clamp(56px,8vw,72px);
-          --rail:calc(var(--edge) + 2 * var(--pad) + 14px);
-          padding:0; height:100dvh; min-height:0; overflow:hidden;
-          touch-action:none; user-select:none; -webkit-user-select:none;
-          -webkit-touch-callout:none; overscroll-behavior:none;
+      @media (orientation:landscape) {
+        html.touched {touch-action:none;overscroll-behavior:none;overflow:hidden}
+        .touched body {
+          padding:env(safe-area-inset-top) max(3px,env(safe-area-inset-right)) 0 max(3px,env(safe-area-inset-left));
+          height:100dvh;min-height:0;overflow:hidden;touch-action:none;user-select:none;
         }
-        .wrap { width:100%; max-width:none; height:100%; align-items:center; justify-content:center; }
-        .bar .title,.hint,.gallery-head,.gallery,#btnTouch { display:none; }
-        .bar,.tools,.touch,.touch .cluster { display:contents; }
-        .screen {
-          width:min(calc(100vw - 2 * var(--rail)),calc((100dvh - 10px) * 16 / 9));
-          margin:0; border:0; box-shadow:0 0 0 2px #a58b62;
+        .touched .wrap {max-width:none;height:100%;gap:0;align-items:center;justify-content:center}
+        .touched .title,.touched .hint,.touched .gallery-head,.touched .gallery {display:none}
+        .touched .bar {padding:0;border:0;width:100%;justify-content:center;height:40px;flex:none}
+        .touched .tools {align-items:center;justify-content:center;flex-wrap:nowrap;gap:5px}
+        .touched .tools button {padding:4px 7px;box-shadow:none;font-size:clamp(6px,1vw,9px);line-height:1.4}
+        .touched #installHint {font-size:10px;line-height:1.15;max-width:28vw}
+        .touched .screen {
+          width:min(100%,calc((100dvh - 40px - env(safe-area-inset-top))*16/9));
+          margin:0;border:0;box-shadow:none;flex:none;
         }
-        .touch button,.tools button { position:fixed; touch-action:none; z-index:2; }
-        .tools button {
-          top:max(6px,env(safe-area-inset-top)); padding:4px; height:44px;
-          width:calc(var(--rail) - var(--edge) - 8px); font-size:7px; line-height:1.6;
-        }
-        #btnSound { left:var(--edge); }
-        #btnFull, #installHint {
-          position:fixed; right:var(--edge); top:calc(max(6px,env(safe-area-inset-top)) + 51px);
-          width:calc(var(--rail) - var(--edge) - 8px);
-        }
-        #installHint { font-size:11px; line-height:1.2; }
-        @media (max-height:270px) {
-          #installHint { display:none; }
-          .tools button { height:34px; min-height:0; }
-          #btnFull { top:43px; }
-          .touch button { bottom:var(--bottom); }
-          #tShield { bottom:calc(var(--bottom) + var(--pad) + 4px); }
-        }
-        #btnPause { right:var(--edge); }
-        #btnRestart { left:var(--edge); top:calc(max(6px,env(safe-area-inset-top)) + 51px); }
-        .touch button {
-          width:var(--pad); height:var(--pad); border-radius:50%;
-          bottom:calc(var(--bottom) + 7dvh); border:2px solid #89a8bc;
-          background:#273952; color:#fff; font-size:17px;
-        }
-        .touch button small { font: bold 10px monospace; }
-        #tLeft { left:var(--edge); }
-        #tRight { left:calc(var(--edge) + var(--pad) + 6px); }
-        #tJump { right:var(--edge); border-color:#ffe09c; }
-        #tShoot { right:calc(var(--edge) + var(--pad) + 6px); border-color:#d4a6ff; }
-        #tShield { right:calc(var(--edge) + var(--pad) / 2); bottom:calc(var(--bottom) + 7dvh + var(--pad) + 7px); border-color:#74efe3; }
-        .touch button.on { background:#72539c; box-shadow:inset 0 2px 6px #100b24; }
+        .touch {--pad:clamp(56px,min(9vw,19dvh),78px);--inset:max(8px,env(safe-area-inset-bottom))}
       }
     </style>
   </head>
@@ -182,7 +162,7 @@
         <div class="title">WIZARD <span>C</span> <small>THE RUIN CHRONICLES</small></div>
         <div class="tools">
           <button id="btnSound" type="button">SOUND: ON</button>
-          <button id="btnTouch" type="button">TOUCH PAD</button>
+
           <button id="btnPause" type="button">PAUSE / P</button>
           <button id="btnFull" type="button" hidden>FULLSCREEN</button>
           <span id="installHint" role="status" hidden>For fullscreen in Safari, tap Share → Add to Home Screen → Open as Web App.</span>
@@ -191,16 +171,12 @@
       </div>
       <div class="screen">
         <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, J to cast, K to shield, P to pause."></canvas>
-      </div>
-      <div class="touch" id="touchPad">
-        <div class="cluster">
+        <div class="touch" id="touchPad">
           <button aria-label="Move left" id="tLeft" type="button">◀</button>
           <button aria-label="Move right" id="tRight" type="button">▶</button>
-        </div>
-        <div class="cluster">
-          <button id="tShield" type="button">⛨<small>SHIELD</small></button>
-          <button id="tShoot" type="button">✦<small>SHOOT</small></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
+          <button id="tShield" type="button"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
+          <button id="tShoot" type="button">✦<small>SHOOT</small></button>
         </div>
       </div>
       <div class="hint">
@@ -311,11 +287,15 @@ function preventGameZoom(event){
 }
 // In landscape the gutters between controls are also part of the game.
 // Capture before WebKit can combine a second touch with a background tap.
-const landscapePad = window.matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:510px) and (max-width:1000px)');
+const landscapePad=window.matchMedia('(orientation:landscape)');
+function showPads(){document.documentElement.classList.add('touched');}
+if(window.matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints>0) showPads();
+window.addEventListener('touchstart',showPads,{once:true,passive:true});
+window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showPads();});
 function guardGameGesture(event){
   const playingTouch = Object.values(touch).some(Boolean);
   const surface = event.target.closest?.('#game, #touchPad');
-  if(!landscapePad.matches && !surface && !playingTouch) return;
+  if(!(landscapePad.matches && document.documentElement.classList.contains('touched')) && !surface && !playingTouch) return;
   // Toolbar buttons need the browser's synthesized click for single taps.
   if(event.target.closest?.('.tools button') && event.touches &&
      event.touches.length<2 && !playingTouch) return;
@@ -458,7 +438,6 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
   sync();
 })();
 document.getElementById('btnPause').addEventListener('click',function(){if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
-document.getElementById('btnTouch').addEventListener('click', function(){ resetPads(); document.getElementById('touchPad').classList.toggle('always'); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
 document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause') startStage(stageNum, true); });
 
