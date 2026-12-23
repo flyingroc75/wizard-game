@@ -129,8 +129,8 @@
         background:radial-gradient(circle at 36% 28%,#d0eaff,#566685 65%);
         border:2px solid white; border-radius:50%; box-shadow:0 3px 6px #0a1229;
       }
-      #tStick span::after {
-        content:"▼"; position:absolute; bottom:4%; left:0; width:100%;
+      #tStick .down-mark {
+        position:absolute; bottom:4%; left:0; width:100%;
         font-size:calc(var(--pad)*.19); color:#fff;
       }
       #tStick.on {transform:none;opacity:.88}
@@ -199,7 +199,7 @@
       <div class="screen">
         <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, Down and Space to drop through ledges, J to cast, K to shield, P to pause."></canvas>
         <div class="touch" id="touchPad">
-          <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><span></span></button>
+          <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><b class="down-mark" aria-hidden="true">▼</b><span></span></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
           <button id="tShield" type="button"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
           <button id="tShoot" type="button">✦<small>SHOOT</small></button>
