@@ -129,6 +129,10 @@
         background:radial-gradient(circle at 36% 28%,#d0eaff,#566685 65%);
         border:2px solid white; border-radius:50%; box-shadow:0 3px 6px #0a1229;
       }
+      #tStick span::after {
+        content:"▼"; position:absolute; bottom:4%; left:0; width:100%;
+        font-size:calc(var(--pad)*.19); color:#fff;
+      }
       #tStick.on {transform:none;opacity:.88}
       #tJump {right:var(--inset);color:#ffe09c}
       #tShoot {right:calc(var(--inset) + var(--pad) + var(--gap));color:#efcdff}
@@ -193,16 +197,16 @@
         </div>
       </div>
       <div class="screen">
-        <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, J to cast, K to shield, P to pause."></canvas>
+        <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, Down and Space to drop through ledges, J to cast, K to shield, P to pause."></canvas>
         <div class="touch" id="touchPad">
-          <button id="tStick" aria-label="Move left or right" type="button"><span></span></button>
+          <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><span></span></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
           <button id="tShield" type="button"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
           <button id="tShoot" type="button">✦<small>SHOOT</small></button>
         </div>
       </div>
       <div class="hint">
-        <b>← → / A D</b> MOVE &nbsp;·&nbsp; <b>SPACE / W</b> JUMP &nbsp;·&nbsp; <b>J / X</b> MAGIC MISSILE &nbsp;·&nbsp; <b>HOLD K / L</b> SHIELD (STAGE 2) &nbsp;·&nbsp; <b>ENTER</b> CONFIRM &nbsp;·&nbsp; <b>P</b> PAUSE
+        <b>← → / A D</b> MOVE &nbsp;·&nbsp; <b>SPACE / W</b> JUMP &nbsp;·&nbsp; <b>↓ / S + JUMP</b> DROP &nbsp;·&nbsp; <b>J / X</b> MAGIC MISSILE &nbsp;·&nbsp; <b>HOLD K / L</b> SHIELD (STAGE 2) &nbsp;·&nbsp; <b>ENTER</b> CONFIRM &nbsp;·&nbsp; <b>P</b> PAUSE
       </div>
 
       <div class="gallery-head">
@@ -288,7 +292,7 @@ var SFX = {
 
 /* ---------- input ---------- */
 var keys = {};
-var touch = { left:false, right:false, jump:false, shoot:false, shield:false };
+var touch = { left:false, right:false, down:false, jump:false, shoot:false, shield:false };
 var pressed = {}; // edge-triggered
 var lastDirection=1;
 function press(code){
@@ -350,13 +354,14 @@ const pads={stick:'tStick',jump:'tJump',shoot:'tShoot',shield:'tShield'};
 const controls=Object.fromEntries(Object.entries(pads).map(([name,id])=>[name,document.getElementById(id)]));
 const held=new Map();
 const knob=controls.stick.querySelector('span');
-let stickX=0;
+let stickX=0, stickDown=0;
 function syncPads(){
   const active=new Set(held.values());
-  if(!active.has('stick')) stickX=0;
+  if(!active.has('stick')) stickX=stickDown=0;
+  touch.down=stickDown>.42;
   touch.left=stickX<-.22;
   touch.right=stickX>.22;
-  knob.style.transform='translateX('+(stickX*50)+'%)';
+  knob.style.transform=`translate(${stickX*50}%,${stickDown*50}%)`;
   for(const name in controls){
     if(name!=='stick') touch[name]=active.has(name);
     controls[name].classList.toggle('on',active.has(name));
@@ -389,6 +394,10 @@ function slidePad(id,point){
   const rect=controls.stick.getBoundingClientRect();
   // Only horizontal displacement steers. Jump requires a separate press.
   stickX=clamp((point.clientX-rect.left)*2/rect.width-1,-1,1);
+  const dy=clamp((point.clientY-rect.top)*2/rect.height-1,0,1);
+  // A downward pull arms a drop without sideways drift. Up stays neutral.
+  stickDown=dy>.42 && dy>Math.abs(stickX) ? dy : 0;
+  if(stickDown) stickX=0;
   if(Math.abs(stickX)>.22) lastDirection=Math.sign(stickX);
   syncPads();
 }
@@ -485,6 +494,7 @@ function inp(){
   return {
     left:  keys['ArrowLeft']||keys['KeyA']||touch.left,
     right: keys['ArrowRight']||keys['KeyD']||touch.right,
+    down:  keys['ArrowDown']||keys['KeyS']||touch.down,
     jump:  keys['Space']||keys['KeyW']||keys['ArrowUp']||touch.jump,
     shoot: keys['KeyJ']||keys['KeyX']||keys['KeyF']||touch.shoot,
     shield:keys['KeyK']||keys['KeyL']||keys['ShiftLeft']||keys['ShiftRight']||touch.shield
@@ -665,11 +675,11 @@ function moveBody(b, dt, solids){
   for(i=0;i<solids.length;i++){ s=solids[i]; if(b===player && s.oneWay) continue; if(overlap(b,s)){
     if(b.vx>0) b.x = s.x-b.w; else if(b.vx<0) b.x = s.x+s.w; b.vx=0; b.hitWall=true;
   }}
-  b.y += b.vy*dt; b.onGround=false;
+  b.y += b.vy*dt; b.onGround=false; b.onLedge=false;
   for(i=0;i<solids.length;i++){ s=solids[i];
     if(b===player && s.oneWay && (b.vy<=0 || feet>s.y)) continue;
     if(overlap(b,s)){
-    if(b.vy>0){ b.y = s.y-b.h; b.vy=0; b.onGround=true; }
+    if(b.vy>0){ b.y = s.y-b.h; b.vy=0; b.onGround=true; b.onLedge=!!s.oneWay; }
     else if(b.vy<0){ b.y = s.y+s.h; b.vy=0; }
   }}
 }
@@ -834,7 +844,12 @@ function updatePlayer(dt){
   var vxDelta = targetVx-player.vx;
   player.vx += clamp(vxDelta, -accel*dt, accel*dt);
 
-  if(jumpPressed() && (player.onGround || player.coyote>0) && !player.shieldUp){
+  if(jumpPressed() && I.down && player.onGround && player.onLedge && !player.shieldUp){
+    // Start just below this surface. Normal collisions catch the next ledge.
+    player.y+=1; player.vy=64; player.jumpHold=0;
+    player.onGround=false; player.onLedge=false; player.coyote=0;
+    tone(320,130,.09,'sine',.05);
+  }else if(jumpPressed() && (player.onGround || player.coyote>0) && !player.shieldUp){
     player.vy = -338; player.jumpHold=0.16; player.onGround=false; player.coyote=0; SFX.jump();
     burst(player.x+7, player.y+player.h, '#cfd4e6', 4, 40, 0.25, 2);
   }
