@@ -1193,7 +1193,22 @@ function drawBG(){
     R(mx,95+(m*37)%130+Math.sin(runTime+m)*3,1,m%3?1:2,cave?'#8ed4c1':'#ffdf9a');
   }
 }
+var classicStoneSprite = new Image();
+classicStoneSprite.src = 'assets/classic-stone-option1.png';
 function stoneSlab(x,y,w,h,seed){
+  // Use the supplied Option 1 artwork itself, not a procedural approximation.
+  if(classicStoneSprite.complete && classicStoneSprite.naturalWidth){
+    ctx.imageSmoothingEnabled = false;
+    var tileW = w<=120 ? w : 160;
+    var tileH = tileW * (30/160);
+    for(var dx=0; dx<w; dx+=tileW){
+      var dw=Math.min(tileW,w-dx);
+      var dh=dw*(30/160);
+      ctx.drawImage(classicStoneSprite,0,0,160,30,x+dx,y-3,dw,dh);
+    }
+    return;
+  }
+
   // Option 1 — chunky pixel-art masonry, matching the Twilight Ruins reference.
   // Every face is built from hard-edged pixel clusters (no gradients or smoothing).
   var mortar='#242b3b', edge='#151e2b', stone='#626b7e';
