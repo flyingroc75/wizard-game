@@ -1625,12 +1625,12 @@ function drawFlameProj(x, y, vx){
 function drawShots(){
   shots.forEach(function(s){
     var x = s.x-cam.x;
-    // Magic Missile — approved Option 1 starburst sprite.
+    // Magic Missile — brighter Option 2 starburst sprite.
     var missile=SPR.magicMissile;
     if(missile && missile.complete && missile.naturalWidth){
       ctx.save();
       if(s.vx<0){ ctx.translate(x*2,0); ctx.scale(-1,1); }
-      ctx.drawImage(missile,x-7,s.y-6,14,12);
+      ctx.drawImage(missile,x-7,s.y-5,14,10);
       ctx.restore();
     }
   });
