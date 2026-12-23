@@ -686,7 +686,6 @@ function moveBody(b, dt, solids){
 function activeSolids(){
   var arr = level.solids.slice();
   level.gates.forEach(function(g){ if(!g.open) arr.push(g); });
-  if(bossActive && !bossDefeated && level.gateSolid) arr.push(level.gateSolid);
   return arr;
 }
 
@@ -695,9 +694,7 @@ function spawnBoss(){
   boss = { x:level.bossX, y:238-70, w:54, h:70, hp:19, maxhp:19, face:-1,
            state:'guard', attackIndex:0, t:1.2, coreHits:0, crack:0, flash:0, dead:false, slamDone:false };
   bossActive = true;
-  level.gateSolid = S(level.gateX, 158, 16, 80);
-  cue(level.gateX-30, 130, 'lock', '#ffd76a');
-  SFX.gate(); shake = 4;
+  // Keep the boss encounter trigger, but leave the passage open.
 }
 function bossExposed(){ return boss && (boss.state==='exposed' || boss.state==='stagger' || boss.state==='slam'); }
 /* The core's position comes from the designed golem art itself:
@@ -1336,10 +1333,6 @@ function drawSolids(){
     ctx.beginPath(); ctx.arc(x+gt.w/2, gt.y+36, 5, 0, Math.PI*2); ctx.stroke();
     R(x+gt.w/2-1, gt.y+32, 2, 8, '#4de8e0');
   });
-  if(bossActive && !bossDefeated && level.gateSolid){ var gs=level.gateSolid, gx=gs.x-cam.x;
-    R(gx, gs.y, gs.w, gs.h, '#405767'); R(gx, gs.y, gs.w, 5, '#718796');
-    R(gx, gs.y+30, gs.w, 5, '#8a5a2b'); R(gx, gs.y+32, gs.w, 1, '#d9a05b');
-  }
   // portal — a stone arch with a cyan rune ring, like the shield's face
   if(level.portal){
     var p = level.portal, x2 = p.x-cam.x, pulse = 0.6+0.4*Math.sin(runTime*4);
@@ -1637,7 +1630,7 @@ function drawShots(){
     if(missile && missile.complete && missile.naturalWidth){
       ctx.save();
       if(s.vx<0){ ctx.translate(x*2,0); ctx.scale(-1,1); }
-      ctx.drawImage(missile,x-14,s.y-11,28,22);
+      ctx.drawImage(missile,x-10,s.y-8,20,16);
       ctx.restore();
     }
   });
