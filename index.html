@@ -116,14 +116,26 @@
         transition:transform 65ms,opacity 65ms;
       }
       .touch button small {display:block;font:bold clamp(9px,1.45vw,12px)/1.2 monospace}
-      #tLeft {left:var(--inset)}
-      #tRight {left:calc(var(--inset) + var(--pad) + var(--gap))}
-      #tJump {
-        left:calc(var(--inset) + (var(--pad) + var(--gap))/2);
-        bottom:calc(var(--inset) + var(--pad) + var(--gap));color:#ffe09c;
+      #tStick {
+        left:var(--inset); width:calc(var(--pad)*1.85); height:calc(var(--pad)*1.85);
+        display:flex; align-items:center; justify-content:space-between;
+        padding:0 6px; font-size:calc(var(--pad)*.22); opacity:.7;
+        background:radial-gradient(circle,#09142c44 35%,#09142ca8 70%);
       }
-      #tShoot {right:var(--inset);color:#efcdff}
-      #tShield {right:calc(var(--inset) + var(--pad) + var(--gap));color:#7effec}
+      #tStick::before {content:"◀"}
+      #tStick::after {content:"▶"}
+      #tStick span {
+        position:absolute; left:25%; top:25%; width:50%; height:50%;
+        background:radial-gradient(circle at 36% 28%,#d0eaff,#566685 65%);
+        border:2px solid white; border-radius:50%; box-shadow:0 3px 6px #0a1229;
+      }
+      #tStick.on {transform:none;opacity:.88}
+      #tJump {right:var(--inset);color:#ffe09c}
+      #tShoot {right:calc(var(--inset) + var(--pad) + var(--gap));color:#efcdff}
+      #tShield {
+        right:calc(var(--inset) + (var(--pad) + var(--gap))/2);
+        bottom:calc(var(--inset) + var(--pad) + var(--gap));color:#7effec;
+      }
       .touch button.on {transform:scale(1.09);opacity:1;background:#493583ad}
       #game, .screen, .touch button, .touch button * {
         touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
@@ -172,8 +184,7 @@
       <div class="screen">
         <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, J to cast, K to shield, P to pause."></canvas>
         <div class="touch" id="touchPad">
-          <button aria-label="Move left" id="tLeft" type="button">◀</button>
-          <button aria-label="Move right" id="tRight" type="button">▶</button>
+          <button id="tStick" aria-label="Move left or right" type="button"><span></span></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
           <button id="tShield" type="button"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
           <button id="tShoot" type="button">✦<small>SHOOT</small></button>
@@ -307,14 +318,20 @@ for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturech
 cv.addEventListener('pointerdown', function(){ ac(); if(state==='pause'){state='play';return;} anyKey(); });
 // Track each finger separately. Touch identifiers and pointer IDs are
 // different namespaces, so use just one event stream for each device.
-const pads={left:'tLeft',right:'tRight',jump:'tJump',shoot:'tShoot',shield:'tShield'};
+const pads={stick:'tStick',jump:'tJump',shoot:'tShoot',shield:'tShield'};
 const controls=Object.fromEntries(Object.entries(pads).map(([name,id])=>[name,document.getElementById(id)]));
 const held=new Map();
+const knob=controls.stick.querySelector('span');
+let stickX=0;
 function syncPads(){
   const active=new Set(held.values());
+  if(!active.has('stick')) stickX=0;
+  touch.left=stickX<-.22;
+  touch.right=stickX>.22;
+  knob.style.transform='translateX('+(stickX*50)+'%)';
   for(const name in controls){
-    touch[name]=active.has(name);
-    controls[name].classList.toggle('on',touch[name]);
+    if(name!=='stick') touch[name]=active.has(name);
+    controls[name].classList.toggle('on',active.has(name));
   }
 }
 function resetPads(){
@@ -332,27 +349,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden) suspendInp
 landscapePad.addEventListener?.('change',resetPads);
 document.addEventListener('fullscreenchange',resetPads);
 document.addEventListener('webkitfullscreenchange',resetPads);
-function beginPad(id,name){
+function beginPad(id,name,point){
+  if(name==='stick' && Array.from(held.values()).includes('stick')) return;
   held.set(id,name);
-  if(name==='left'||name==='right') lastDirection=name==='left'?-1:1;
+  if(name==='stick') slidePad(id,point);
   if(name==='jump') pressed.TouchJump=true;
   syncPads(); ac(); anyKey();
 }
 function slidePad(id,point){
-  const old=held.get(id);
-  if(old!=='left' && old!=='right') return;
-  const l=controls.left.getBoundingClientRect(), r=controls.right.getBoundingClientRect();
-  const x=point.clientX,y=point.clientY;
-  // Allow a little thumb drift and sliding across the gap, but release
-  // movement when the finger leaves the directional pad altogether.
-  if(x<l.left-12 || x>r.right+12 || y<l.top-12 || y>l.bottom+12){
-    held.delete(id);
-  }else{
-    const name=x<(l.right+r.left)/2?'left':'right';
-    if(name===old) return;
-    lastDirection=name==='left'?-1:1;
-    held.set(id,name);
-  }
+  if(held.get(id)!=='stick') return;
+  const rect=controls.stick.getBoundingClientRect();
+  // Only horizontal displacement steers. Jump requires a separate press.
+  stickX=clamp((point.clientX-rect.left)*2/rect.width-1,-1,1);
+  if(Math.abs(stickX)>.22) lastDirection=Math.sign(stickX);
   syncPads();
 }
 const useTouches='ontouchstart' in window;
@@ -366,7 +375,7 @@ if(useTouches){
         const id='t'+point.identifier;
         if(type==='touchstart'){
           const name=Object.keys(controls).find(k=>controls[k].contains(point.target));
-          if(name) beginPad(id,name);
+          if(name) beginPad(id,name,point);
         }else if(type==='touchmove') slidePad(id,point);
       }
       syncPads();
@@ -378,7 +387,7 @@ for(const [name,pad] of Object.entries(controls)){
     if(useTouches && e.pointerType==='touch') return;
     e.preventDefault();
     if(pad.hasPointerCapture?.(e.pointerId)===false) pad.setPointerCapture(e.pointerId);
-    beginPad('p'+e.pointerId,name);
+    beginPad('p'+e.pointerId,name,e);
   });
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove']){
