@@ -400,7 +400,7 @@ var stageTime = 0;
 
 function newPlayer(x,y){
   return { x:x, y:y, w:14, h:25, vx:0, vy:0, face:1, hp:6, maxhp:6, mana:100,
-           onGround:false, coyote:0, shootCd:0, invuln:0, shieldUp:false,
+           onGround:false, coyote:0, jumpHold:0, shootCd:0, invuln:0, shieldUp:false,
            animT:0, hurtT:0, lastSafe:{x:x,y:y}, dead:false };
 }
 
@@ -707,17 +707,29 @@ function updatePlayer(dt){
 
 
   var spd = player.shieldUp ? 62 : 132;
-  if(I.left && (!I.right || lastDirection<0)){ player.vx = -spd; player.face=-1; }
-  else if(I.right){ player.vx = spd; player.face=1; }
-  else player.vx = 0;
+  var targetVx = 0;
+  if(I.left && (!I.right || lastDirection<0)){ targetVx = -spd; player.face=-1; }
+  else if(I.right){ targetVx = spd; player.face=1; }
+  // Ease into movement and let momentum settle naturally instead of
+  // snapping instantly between full speed and a complete stop.
+  var accel = targetVx===0 ? (player.onGround ? 1400 : 650) : (player.onGround ? 1100 : 850);
+  var vxDelta = targetVx-player.vx;
+  player.vx += clamp(vxDelta, -accel*dt, accel*dt);
 
   if(jumpPressed() && (player.onGround || player.coyote>0) && !player.shieldUp){
-    player.vy = -338; player.onGround=false; player.coyote=0; SFX.jump();
+    player.vy = -338; player.jumpHold=0.16; player.onGround=false; player.coyote=0; SFX.jump();
     burst(player.x+7, player.y+player.h, '#cfd4e6', 4, 40, 0.25, 2);
   }
   pressed = {}; // consume edge presses each frame after use
 
-  player.vy = Math.min(430, player.vy + 950*dt);
+  // Holding jump keeps the original full-height arc. Releasing early
+  // increases gravity briefly, giving a softer, controllable short hop.
+  var gravity = 950;
+  if(player.jumpHold>0){
+    if(player.vy<0 && !I.jump) gravity=1650;
+    player.jumpHold = Math.max(0, player.jumpHold-dt);
+  }
+  player.vy = Math.min(430, player.vy + gravity*dt);
   player.hitWall=false;
   moveBody(player, dt, activeSolids());
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
