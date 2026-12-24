@@ -598,6 +598,8 @@ function buildStage(n){
     L = { name:'STAGE 1', sub:'THE VERDANT GARDEN · ROOM 1', worldW:1440, theme:'garden', platformStyle:'grassEarth',
       solids:[
         S(0,238,1440,32),
+        // Gentle 16px raised floor step centered around world pixel 375.
+        S(340,222,70,48),
         S(-16,0,16,270), S(1424,150,16,120)
       ],
       spikes:[],
@@ -1304,7 +1306,19 @@ function drawGrassEarthFloor(left,right,y){
     const tileW=grassEarthFloorSprite.naturalWidth/2;
     const tileH=grassEarthFloorSprite.naturalHeight/2;
     for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
-      ctx.drawImage(grassEarthFloorSprite,wx-scroll,top,tileW,tileH);
+      const sx=wx-scroll;
+      ctx.drawImage(grassEarthFloorSprite,sx,top,tileW,tileH);
+      // Continue the soil beneath the sprite down to the bottom of the screen.
+      const soilY=top+tileH;
+      if(soilY<bottom){
+        R(sx,soilY,tileW,bottom-soilY,'#704326');
+        for(let yy=soilY+5;yy<bottom;yy+=12){
+          R(sx+8,yy,Math.max(8,tileW-18),5,'#80502d');
+          R(sx+Math.floor(tileW*.55),yy+3,Math.max(5,tileW*.22),3,'#925a32');
+          R(sx+Math.floor(tileW*.18),yy+1,5,3,'#b87943');
+        }
+        R(sx,bottom-3,tileW,3,'#30251f');
+      }
     }
   } else {
     R(edge,top,width,bottom-top,'#59351f');
