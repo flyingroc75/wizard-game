@@ -1316,12 +1316,12 @@ function drawGrassEarthFloor(left,right,y){
   } else {
     R(edge,top,width,bottom-top,'#704326');
   }
-  // Overlay the separately tiled Version 1 grass topper on Verdant Garden floors.
+  // Draw a shallow, separately tiled grass lip directly above the soil.
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperW=gardenTopperSprite.naturalWidth;
-    const topperH=gardenTopperSprite.naturalHeight;
+    const topperH=18;
+    const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH,topperW,topperH);
     }
   }
   ctx.restore();
