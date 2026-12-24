@@ -1299,11 +1299,13 @@ gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 var gardenTopperSprite = new Image();
 gardenTopperSprite.src = 'assets/verdant-garden-topper-v1.webp';
 function drawGrassEarthFloor(left,right,y){
-  const soilTop=y-3, clipTop=y-18, bottom=VH+8, scroll=Math.round(cam.x);
+  const soilTop=y-3, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
   if(end<=start)return;
-  const edge=start-scroll, width=end-start;
-  ctx.save(); ctx.beginPath(); ctx.rect(edge,clipTop,width,bottom-clipTop); ctx.clip();
+  const edge=start-scroll, width=end-start, overhang=8;
+  ctx.save();
+  // Allow the grass lip to extend a little beyond each soil section.
+  ctx.beginPath(); ctx.rect(edge-overhang,soilTop-24,width+overhang*2,bottom-soilTop+24); ctx.clip();
   if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
     const tileW=gardenGroundSprite.naturalWidth;
     const tileH=gardenGroundSprite.naturalHeight;
@@ -1315,6 +1317,15 @@ function drawGrassEarthFloor(left,right,y){
     }
   } else {
     R(edge,soilTop,width,bottom-soilTop,'#704326');
+  }
+  // Overlay the topper with the soil's top edge aligned to its vertical midpoint.
+  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
+    const topperH=24;
+    const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
+    const topperStart=start-overhang, topperEnd=end+overhang;
+    for(let wx=Math.floor(topperStart/topperW)*topperW;wx<topperEnd;wx+=topperW){
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH/2,topperW,topperH);
+    }
   }
   ctx.restore();
 }
