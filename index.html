@@ -1292,37 +1292,24 @@ function drawBG(){
 }
 var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
+var grassEarthFloorSprite = new Image();
+grassEarthFloorSprite.src = 'assets/verdant-garden-floor.webp';
 function drawGrassEarthFloor(left,right,y){
   const top=y-3, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
   if(end<=start)return;
   const edge=start-scroll, width=end-start;
   ctx.save(); ctx.beginPath(); ctx.rect(edge,top,width,bottom-top); ctx.clip();
-  R(edge,top,width,bottom-top,'#59351f');
-  // Bright, uneven grass cap with a darker under-lip.
-  R(edge,top,width,7,'#278443'); R(edge,top,width,2,'#65d65a');
-  for(let x=Math.floor(start/13)*13;x<end;x+=13){
-    const k=Math.abs(Math.imul(Math.floor(x/13)+31,2654435761)>>>0);
-    const sx=x-scroll;
-    R(sx+1,top+(k%3),4,2,k%2?'#43b94b':'#79e46a');
-    R(sx+6,top+2+(k%2),3,2,k%3?'#35a447':'#8be66c');
-    if(k%4===0)R(sx+9,top-1,2,3,'#4fc653');
-  }
-  R(edge,top+6,width,2,'#174d36');
-  // Chunky soil courses and scattered pebbles, aligned to world pixels.
-  for(let row=0;row<Math.ceil((bottom-top)/7);row++){
-    const yy=top+8+row*7;
-    for(let x=Math.floor(start/22)*22;x<end;x+=22){
-      const k=Math.abs(Math.imul(Math.floor(x/22)+row*37+19,2246822519)>>>0);
-      const sx=x-scroll;
-      const colors=['#704326','#80502d','#925a32','#63391f','#a26738'];
-      R(sx+1,yy+1,17,5,colors[k%colors.length]);
-      R(sx+4,yy,7,1,'#b87943');
-      if(k%3===0)R(sx+13,yy+3,4,2,'#4c3428');
-      if(k%5===0)R(sx+7,yy+4,3,2,'#b8a18a');
+  if(grassEarthFloorSprite.complete && grassEarthFloorSprite.naturalWidth){
+    const tileW=grassEarthFloorSprite.naturalWidth/2;
+    const tileH=grassEarthFloorSprite.naturalHeight/2;
+    for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
+      ctx.drawImage(grassEarthFloorSprite,wx-scroll,top,tileW,tileH);
     }
+  } else {
+    R(edge,top,width,bottom-top,'#59351f');
+    R(edge,top,width,7,'#278443'); R(edge,top,width,2,'#65d65a');
   }
-  R(edge, bottom-3, width, 3, '#30251f');
   ctx.restore();
 }
 function grassEarthSlab(x,y,w,h,seed){
