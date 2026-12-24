@@ -1179,17 +1179,17 @@ function drawBG(){
     for(var i=Math.floor(archScroll/170)-1;i*170<archScroll+VW+4;i++){
       var x=i*170-archScroll;
       const rise=(i & 1)*12;
-      templeArch(x,104+rise,78,132,'#47546c','#647088');
+      templeArch(x,104+rise,78,VH+8-104-rise,'#47546c','#647088');
       R(x+5,98+rise,5,11,'#47546c');R(x+59,95+rise,8,17,'#47546c');
       R(x+78,153,92,6,'#47546c');R(x+78,153,92,2,'#647088');
     }
   }else{
     for(var i=-1;i<VW/86+2;i++){
       var x=i*86-Math.round(cam.x*.20)%86;
-      templeArch(x,48,69,185,'#213f50','#305869');
+      templeArch(x,48,69,VH+8-48,'#213f50','#305869');
       R(x+27,91,14,21,'#172e40');R(x+32,97,4,9,'#428b90');
     }
-    R(0,222,VW,48,'#1d4958');
+    R(0,222,VW,VH+8-222,'#1d4958');
     for(var i=0;i<30;i++){var x=(i*67-Math.round(cam.x*.25)+Math.round(runTime*3))%(VW+30);
       R(x,226+(i*13)%42,9+i%5*3,1,i%3?'#306575':'#4b8b8b');}
     for(var i=-1;i<VW/95+2;i++){
@@ -1202,25 +1202,52 @@ function drawBG(){
     const towerScroll=Math.round(cam.x*.33);
     for(var q=Math.floor(towerScroll/520)-1;q*520<towerScroll+VW;q++){
       var tx=q*520-towerScroll+250;
-      R(tx,128,88,110,'#455068');R(tx+9,112,70,16,'#4e5771');R(tx+18,99,52,13,'#4e5771');
+      R(tx,128,88,VH+8-128,'#455068');R(tx+9,112,70,16,'#4e5771');R(tx+18,99,52,13,'#4e5771');
       R(tx+28,92,32,7,'#58617a');R(tx+35,85,18,7,'#58617a');
-      templeArch(tx+25,131,38,107,'#344559','#647086');
+      templeArch(tx+25,131,38,VH+8-131,'#344559','#647086');
       for(var step=0;step<6;step++){R(tx+16-step*3,201+step*6,56+step*6,2,'#657386');}
       for(var sy=139;sy<198;sy+=8){R(tx+2,sy,21,1,'#59647b');R(tx+65,sy,20,1,'#59647b');}
       R(tx+4,125,17,3,'#6b846b');R(tx+66,125,15,3,'#6b846b');
+    }
+  }
+  // A lower arcade recedes behind the pits, between the towers and columns.
+  const lowerScroll=Math.round(cam.x*.39);
+  const pier=cave?'#153947':'#35445d', rim=cave?'#286071':'#54647a';
+  for(let n=Math.floor(lowerScroll/46)-1;n*46<lowerScroll+VW;n++){
+    const ax=n*46-lowerScroll;
+    R(ax,231,46,5,pier);
+    R(ax,231,46,1,rim);
+    R(ax-5,236,10,VH+8-236,pier);
+    R(ax-4,239,2,VH-239,rim);
+    R(ax-14,236,28,2,pier);
+    R(ax-10,238,20,3,pier);
+    R(ax-7,241,14,4,pier);
+    R(ax-7,245,14,2,rim);
+    R(ax-7,259,14,3,pier);
+    R(ax-9,262,18,16,pier);
+    if(cave){
+      R(ax+13,253,12,1,'#48828a'); R(ax+19,257,14,1,'#376a77');
+      R(ax+11,267,18,1,'#48828a');
+    }else{
+      R(ax+21,236,2,5,'#344258'); R(ax+19,241,6,9,'#344258'); R(ax+20,243,4,5,'#c99266');
+      R(ax+21,244,2,3,'#ffda90');
     }
   }
   // Middle-distance broken columns, bronze lamps, ferns and ivy.
   const columnScroll=Math.round(cam.x*.48);
   for(var j=Math.floor(columnScroll/137)-1;j*137<columnScroll+VW+4;j++){
     var px=j*137-columnScroll,top=136+(j*j*17)%45;
-    R(px,top,16,238-top,cave?'#315463':'#3c4d60');R(px-4,top,24,5,cave?'#486e76':'#667681');
-    R(px+2,top+6,3,230-top,cave?'#3c616e':'#4d6071');R(px-4,top,18,2,'#64856e');
+    R(px,top,16,VH+8-top,cave?'#315463':'#3c4d60');R(px-4,top,24,5,cave?'#486e76':'#667681');
+    R(px+2,top+6,3,VH+2-top,cave?'#3c616e':'#4d6071');R(px-4,top,18,2,'#64856e');
     for(var v=0;v<3;v++){R(px+13,top+5+v*7,2,7,'#527260');R(px+11+v%2*4,top+9+v*7,4,2,'#7a966b');}
     if(j%2===0){var ly=top+26;
       R(px+4,ly-3,9,13,'#253341');R(px+5,ly-2,7,2,'#c29a65');R(px+6,ly+1,5,7,'#bd6945');
       R(px+7,ly+2,3,4,'#ffcf79');R(px+8,ly+2,1,3,'#fff0b6');R(px+5,ly+9,7,2,'#c29a65');}
-    for(var f=0;f<5;f++){R(px+29+f*3,229-f%3*3,2,9+f%3*3,cave?'#315e60':'#3d665b');}
+    for(var f=0;f<5;f++){R(px+29+f*3,229-f%3*3,2,6+f%3*3,cave?'#315e60':'#3d665b');}
+  }
+  // Shade only the scenery, leaving foreground spikes readable.
+  for(let band=0;band<6;band++){
+    R(-12,236+band*7,VW+24,7,'rgba(8,11,35,'+(.12+band*.095)+')');
   }
   for(var m=0;m<12;m++){
     var mx=((m*97-cam.x*.32+Math.sin(runTime*.5+m)*5)%VW+VW)%VW;
