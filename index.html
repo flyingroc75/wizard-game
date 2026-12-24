@@ -1174,10 +1174,13 @@ function drawBG(){
       R(cx,32+c%3*17,30+c%4*9,2,'#e5af9f');R(cx+10,36+c%3*17,45,1,'#d49699');}
     for(var i=-1;i<VW/175+2;i++)mountain(i*175-Math.round(cam.x*.10)%175,151,225,76,'#817895');
     for(var i=-1;i<VW/140+2;i++)mountain(i*140-Math.round(cam.x*.18)%140,188,185,72,'#5a647f');
-    for(var i=-1;i<VW/170+2;i++){
-      var x=i*170-Math.round(cam.x*.28)%170;
-      templeArch(x,104+i%2*12,78,132,'#47546c','#647088');
-      R(x+5,98+i%2*12,5,11,'#47546c');R(x+59,95+i%2*12,8,17,'#47546c');
+    // Keep each ruin's identity as the visible range moves across its layer.
+    const archScroll=Math.round(cam.x*.28);
+    for(var i=Math.floor(archScroll/170)-1;i*170<archScroll+VW+4;i++){
+      var x=i*170-archScroll;
+      const rise=(i & 1)*12;
+      templeArch(x,104+rise,78,132,'#47546c','#647088');
+      R(x+5,98+rise,5,11,'#47546c');R(x+59,95+rise,8,17,'#47546c');
       R(x+78,153,92,6,'#47546c');R(x+78,153,92,2,'#647088');
     }
   }else{
@@ -1196,8 +1199,9 @@ function drawBG(){
     }
   }
   if(!cave){
-    for(var q=-1;q<VW/520+2;q++){
-      var tx=q*520-Math.round(cam.x*.33)%520+250;
+    const towerScroll=Math.round(cam.x*.33);
+    for(var q=Math.floor(towerScroll/520)-1;q*520<towerScroll+VW;q++){
+      var tx=q*520-towerScroll+250;
       R(tx,128,88,110,'#455068');R(tx+9,112,70,16,'#4e5771');R(tx+18,99,52,13,'#4e5771');
       R(tx+28,92,32,7,'#58617a');R(tx+35,85,18,7,'#58617a');
       templeArch(tx+25,131,38,107,'#344559','#647086');
@@ -1207,8 +1211,9 @@ function drawBG(){
     }
   }
   // Middle-distance broken columns, bronze lamps, ferns and ivy.
-  for(var j=-1;j<6;j++){
-    var px=j*137-Math.round(cam.x*.48)%137,top=136+(j*j*17)%45;
+  const columnScroll=Math.round(cam.x*.48);
+  for(var j=Math.floor(columnScroll/137)-1;j*137<columnScroll+VW+4;j++){
+    var px=j*137-columnScroll,top=136+(j*j*17)%45;
     R(px,top,16,238-top,cave?'#315463':'#3c4d60');R(px-4,top,24,5,cave?'#486e76':'#667681');
     R(px+2,top+6,3,230-top,cave?'#3c616e':'#4d6071');R(px-4,top,18,2,'#64856e');
     for(var v=0;v<3;v++){R(px+13,top+5+v*7,2,7,'#527260');R(px+11+v%2*4,top+9+v*7,4,2,'#7a966b');}
