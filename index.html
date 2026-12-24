@@ -697,13 +697,8 @@ function spawnBoss(){
   // Keep the boss encounter trigger, but leave the passage open.
 }
 function bossExposed(){ return boss && (boss.state==='exposed' || boss.state==='stagger' || boss.state==='slam'); }
-/* The core's position comes from the designed golem art itself:
-   in the exposed pose the orange core sits at (0.350, 0.479) of the
-   sprite, in the stagger pose at (0.452, 0.512). The hitbox is the
-   exposed chest — centred on that core and running down to the waist,
-   so a ground-level missile (which flies at wizard chest height) can
-   actually reach it. The old box floated above the missile line and
-   offset from the drawn core, so core hits almost never registered. */
+// Pose offsets locate the glowing core on the original sprite.
+const CORE_RADIUS=10;
 function bossPose(){
   if(!boss) return null;
   if(boss.state==='stagger') return { img:SPR.golemStagger, white:SPR.golemStaggerW, h:100, fx:0.452, fy:0.512 };
@@ -723,12 +718,7 @@ function bossCoreCenter(){
     var cx = boss.face < 0 ? m.x + m.fx*m.w : m.x + (1-m.fx)*m.w;
     return { x: cx, y: m.y + m.fy*m.h };
   }
-  return { x: boss.x + boss.w/2, y: boss.y + 36 };
-}
-function bossCoreBox(){
-  var c = bossCoreCenter();
-  var top = c.y - 14, bottom = boss.y + boss.h - 2;
-  return { x: c.x - 15, y: top, w: 30, h: bottom - top };
+  return { x: boss.x + boss.w/2 + boss.face*6, y: boss.y + 36 };
 }
 function updateBoss(dt){
   if(!boss || boss.dead) return;
@@ -785,14 +775,18 @@ function updateBoss(dt){
   // contact damage
   if(overlap(player, boss) && !player.dead) hurtPlayer(1, cx);
 }
-function hitBoss(shot){
+function hitBoss(shot, previousX){
   if(!boss || boss.dead) return false;
-  var core = bossCoreBox();
-  var hitCore = shot.x > core.x-3 && shot.x < core.x+core.w+3 && shot.y > core.y-3 && shot.y < core.y+core.h+3;
-  if(bossExposed() && hitCore){
+  const core=bossCoreCenter();
+  const radius=CORE_RADIUS+shot.r;
+  const dy=shot.y-core.y;
+  const aligned=bossExposed() && Math.abs(dy)<=radius;
+  // Test the whole horizontal flight segment, including glancing hits.
+  const dx=core.x-clamp(core.x,Math.min(previousX,shot.x),Math.max(previousX,shot.x));
+  if(aligned && dx*dx+dy*dy<=radius*radius){
     boss.hp -= 1; boss.flash=1; boss.coreHits++;
     SFX.hit(); burst(shot.x, shot.y, '#ffb347', 8, 90, 0.35, 2);
-    tone(780,1150,.12,'sine',.09); cue(core.x+15, core.y-8, 'spark', '#ffd76a');
+    tone(780,1150,.12,'sine',.09); cue(core.x, core.y-CORE_RADIUS-4, 'spark', '#ffd76a');
     if(boss.coreHits>=10 && boss.hp>0){
       boss.coreHits=0; boss.crack=Math.min(3, boss.crack+1);
       boss.state='stagger'; boss.t=2.6; shake=5;
@@ -802,6 +796,10 @@ function hitBoss(shot){
     if(boss.hp<=0) killBoss();
     return true;
   }
+  // Let an aligned missile reach the core before the outer armor consumes it.
+  if(aligned && (core.x-shot.x)*shot.vx>0) return false;
+  if(shot.x<=boss.x-2 || shot.x>=boss.x+boss.w+2 ||
+     shot.y<=boss.y || shot.y>=boss.y+boss.h) return false;
   // anything else clangs off the stone / shield
   SFX.clang(); burst(shot.x, shot.y, '#e8ecf7', 5, 70, 0.25, 2);
   cue(shot.x-10, shot.y-12, 'shield', '#dfe6ff');
@@ -890,14 +888,14 @@ function updatePlayer(dt){
 function updateShots(dt){
   var i, j;
   for(i=shots.length-1;i>=0;i--){
-    var s = shots[i]; s.x += s.vx*dt; s.life -= dt;
+    var s = shots[i], previousX=s.x; s.x += s.vx*dt; s.life -= dt;
     var kill = s.life<=0;
     // solids
     if(!kill){ var sol = activeSolids(); for(j=0;j<sol.length;j++){ var b=sol[j];
       if(s.x>b.x && s.x<b.x+b.w && s.y>b.y && s.y<b.y+b.h){ kill=true; burst(s.x,s.y,'#cdb2ff',3,40,0.2,1); break; } } }
     // boss
     if(!kill && bossActive && boss && !boss.dead){
-      if(s.x>boss.x-2 && s.x<boss.x+boss.w+2 && s.y>boss.y && s.y<boss.y+boss.h){ hitBoss(s); kill=true; }
+      kill=hitBoss(s,previousX);
     }
     // enemies
     if(!kill){ for(j=0;j<level.enemies.length;j++){ var e=level.enemies[j]; if(e.dead) continue;
@@ -1524,7 +1522,7 @@ function drawBoss(){
     // pulsing target ring on the exposed core — this is the hittable spot
     if(bossExposed()){
       var c = bossCoreCenter(), pulse = 0.7 + 0.3*Math.sin(runTime*7);
-      ctx.beginPath(); ctx.arc(Math.round(c.x - cam.x), Math.round(c.y), 10 + Math.sin(runTime*7)*1.5, 0, Math.PI*2);
+      ctx.beginPath(); ctx.arc(Math.round(c.x - cam.x), Math.round(c.y), CORE_RADIUS, 0, Math.PI*2);
       ctx.strokeStyle = 'rgba(255,170,60,' + pulse + ')'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.arc(Math.round(c.x - cam.x), Math.round(c.y), 4, 0, Math.PI*2);
       ctx.fillStyle = 'rgba(255,215,106,' + pulse + ')'; ctx.fill();
