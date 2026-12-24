@@ -1236,26 +1236,69 @@ function drawFloor(left,right,y){
   const scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
   if(end<=start) return;
-  R(start-scroll,y,end-start,bottom-y,'#24263f');
-  if(!classicStoneSprite.complete || !classicStoneSprite.naturalWidth) return;
+  const width=end-start, edge=start-scroll;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(edge,top,width,bottom-top); ctx.clip();
+  R(edge,y,width,bottom-y,'#111029');
+
+  // Broad, chipped foundation stones below the original walking surface.
+  // Shared joints keep adjacent blocks fitted as the camera pans.
+  const joint=(n,span)=>n*span+Math.round(5*Math.sin(n*7.83+span));
+  function course(offset,span,h,faces,light,shade){
+    for(let i=Math.floor(start/span)-2;i<=Math.ceil(end/span)+1;i++){
+      const shift=offset===14?0:19;
+      const x=joint(i,span)+shift-scroll, w=joint(i+1,span)-joint(i,span)-1;
+      const k=Math.abs(Math.imul(i+73,2654435761)>>>8);
+      const t=top+offset, face=faces[k%faces.length], nick=3+k%(w-9);
+      R(x+3,t,w-6,h,shade); R(x+1,t+1,w-2,h-2,shade);
+      R(x,t+3,w,h-6,shade);
+      R(x+1,t+2,w-4,h-5,face); R(x+3,t+1,w-8,h-3,face);
+      R(x+3,t,nick-2,1,light); R(x+1,t+1,3,1,light);
+      R(x+nick+3,t+1,w-nick-7,1,light);
+      R(x+nick,t,3,2,shade); R(x+nick-1,t+2,2,1,shade);
+      R(x+4,t+h-3,Math.floor(w*.42),1,shade);
+      R(x+w-8,t+h-5,5,2,shade); R(x+w-5,t+h-7,3,2,shade);
+      if(k%3===0){
+        R(x+nick-2,t+3,2,3,shade); R(x+nick,t+5,2,2,shade);
+        R(x+nick+2,t+7,1,3,shade);
+      }
+      R(x+4+k%(w-12),t+4,3,1,shade);
+      R(x+6+(k>>4)%(w-13),t+6,2,1,light);
+    }
+  }
+  course(14,34,12,['#393858','#403d60','#333352','#454162'],'#605b7e','#242342');
+  course(27,51,17,['#252543','#292846','#302d4d'],'#43405f','#191832');
+
+  // Use only the cap of the classic sprite. The darker lip casts a shadow.
   ctx.imageSmoothingEnabled=false;
   const stride=128;
-  for(let tile=Math.floor(start/stride);tile*stride<end;tile++){
-    const base=tile*stride;
-    const x=Math.max(start,base), w=Math.min(end,base+stride)-x;
-    const flip=tile%2!==0;
-    const src=16+(flip ? stride-(x-base)-w : x-base);
-    ctx.save();
-    ctx.translate(x-scroll+(flip?w:0),top);
-    if(flip) ctx.scale(-1,1);
-    ctx.drawImage(classicStoneSprite,src,0,w,24,0,0,w,24);
-    // Continue the lower courses through the bottom, even during a slam.
-    for(let row=24;row<bottom-top;row+=19){
-      ctx.drawImage(classicStoneSprite,src,5,w,19,0,row,w,19);
+  if(classicStoneSprite.complete && classicStoneSprite.naturalWidth){
+    for(let tile=Math.floor(start/stride);tile*stride<end;tile++){
+      const base=tile*stride;
+      const x=Math.max(start,base), w=Math.min(end,base+stride)-x;
+      const flip=tile%2!==0;
+      const src=16+(flip ? stride-(x-base)-w : x-base);
+      ctx.save();
+      ctx.translate(x-scroll+(flip?w:0),top);
+      if(flip) ctx.scale(-1,1);
+      ctx.drawImage(classicStoneSprite,src,0,w,14,0,0,w,14);
+      ctx.restore();
     }
-    ctx.restore();
+  }else R(edge,top,width,4,'#a69eb1');
+  R(edge,top+13,width,2,'#0a092075');
+  // Sparse trails of ivy hang from the rim, fixed to world coordinates.
+  for(let i=Math.floor(start/123)-1;i<=Math.ceil(end/123);i++){
+    const x=i*123+32+Math.round(24*Math.sin(i*5))-scroll;
+    const length=6+Math.abs(i*7)%11;
+    R(x-3,top+4,11,2,'#354541'); R(x,top+4,5,1,'#819359');
+    R(x,top+6,2,length,'#32423c');
+    for(let j=0;j<length;j+=3){
+      const dx=x+(j%2?-2:1);
+      R(dx,top+6+j,3,2,'#476044'); R(dx,top+6+j,2,1,j<6?'#89995b':'#657d51');
+    }
+    R(x+6,top+6,2,4,'#42583e'); R(x+7,top+8,2,1,'#778d54');
   }
-  R(start-scroll,top+24,end-start,bottom-top-24,'#0b0a244d');
+  ctx.restore();
 }
 function stoneSlab(x,y,w,h,seed){
   if(classicStoneSprite.complete && classicStoneSprite.naturalWidth){
