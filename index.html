@@ -1321,7 +1321,8 @@ function drawGrassEarthFloor(left,right,y){
     const topperH=18;
     const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH,topperW,topperH);
+      // Sink the topper 5px into the soil so the two sprites visibly overlap.
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH+5,topperW,topperH);
     }
   }
   ctx.restore();
