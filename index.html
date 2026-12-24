@@ -1330,14 +1330,26 @@ function drawGrassEarthFloor(left,right,y){
   ctx.restore();
 }
 function grassEarthSlab(x,y,w,h,seed){
-  R(x,y-3,w,h+3,'#30251f'); R(x+1,y-2,w-2,h,'#704326');
-  R(x,y-3,w,6,'#278443'); R(x,y-3,w,2,'#65d65a'); R(x,y+3,w,2,'#174d36');
-  for(let dx=5;dx<w-4;dx+=13){
-    const k=Math.abs(Math.imul(Math.floor((seed+dx)/13)+17,2654435761)>>>0);
-    R(x+dx,y+7+(k%3)*4,Math.min(8,w-dx-2),3,k%2?'#925a32':'#80502d');
-    if(k%4===0)R(x+dx+2,y+6,3,2,'#b87943');
+  const soilTop=y-3, bottom=y+h, scroll=Math.round(cam.x), overhang=8;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x-scroll-overhang,soilTop-24,w+overhang*2,h+27); ctx.clip();
+  if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
+    const tileW=gardenGroundSprite.naturalWidth, tileH=gardenGroundSprite.naturalHeight;
+    for(let wx=Math.floor(x/tileW)*tileW;wx<x+w;wx+=tileW){
+      for(let soilY=soilTop;soilY<bottom;soilY+=tileH){
+        ctx.drawImage(gardenGroundSprite,wx-scroll,soilY,tileW,tileH);
+      }
+    }
+  } else {
+    R(x-scroll,soilTop,w,bottom-soilTop,'#704326');
   }
-  if(h>20)R(x,y+h-3,w,3,'#30251f');
+  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
+    const topperH=24, topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
+    for(let wx=Math.floor((x-overhang)/topperW)*topperW;wx<x+w+overhang;wx+=topperW){
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH/2,topperW,topperH);
+    }
+  }
+  ctx.restore();
 }
 // Run the inner masonry across each floor, including the camera margins.
 // Mirror alternate strips so the stones meet along matching pixel columns.
