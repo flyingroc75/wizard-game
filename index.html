@@ -1488,7 +1488,11 @@ function drawSolids(){
     }
     if(s.x+s.w < cam.x-20 || s.x > cam.x+VW+20) return;
     var x = s.x-cam.x;
-    if(level.platformStyle==='grassEarth') grassEarthSlab(x,s.y,s.w,s.h,s.x);
+    if(level.theme==='garden' && level.platformStyle==='grassEarth'){
+      // Use the exact Verdant Garden floor sprite on raised floor sections too.
+      drawGrassEarthFloor(s.x,s.x+s.w,s.y);
+    }
+    else if(level.platformStyle==='grassEarth') grassEarthSlab(x,s.y,s.w,s.h,s.x);
     else if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x);
     // vines hanging off floating platforms
     if(s.h<=14){
