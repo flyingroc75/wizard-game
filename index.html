@@ -1318,11 +1318,11 @@ function drawGrassEarthFloor(left,right,y){
   }
   // Draw a shallow, separately tiled grass lip directly above the soil.
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=18;
+    const topperH=10;
     const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
-      // Sink the topper 5px into the soil so the two sprites visibly overlap.
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH+5,topperW,topperH);
+      // Keep the grass as a slim cap, overlapping the soil by 3px.
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH+3,topperW,topperH);
     }
   }
   ctx.restore();
