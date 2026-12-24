@@ -1324,7 +1324,7 @@ function drawGrassEarthFloor(left,right,y){
     const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     const topperStart=start-overhang, topperEnd=end+overhang;
     for(let wx=Math.floor(topperStart/topperW)*topperW;wx<topperEnd;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH/2,topperW,topperH);
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3-topperH/2,topperW,topperH);
     }
   }
   ctx.restore();
@@ -1346,7 +1346,7 @@ function grassEarthSlab(x,y,w,h,seed){
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
     const topperH=24, topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor((x-overhang)/topperW)*topperW;wx<x+w+overhang;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH/2,topperW,topperH);
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3-topperH/2,topperW,topperH);
     }
   }
   ctx.restore();
