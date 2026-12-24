@@ -539,8 +539,8 @@ function buildStage(n){
   shots=[]; eshots=[]; parts=[]; cues=[]; pickups=[];
   boss=null; bossActive=false; bossDefeated=false; getTimer=0; stageTime=0;
   var L;
-  if(n===1){
-    L = { name:'STAGE 1', sub:'TWILIGHT RUINS', worldW:2640, theme:'day', platformStyle:'classicStone',
+  if(n===2){
+    L = { name:'STAGE 2', sub:'TWILIGHT RUINS', worldW:2640, theme:'day', platformStyle:'classicStone',
       solids:[
         S(0,238,700,32), S(764,238,540,32), S(1368,238,640,32), S(2008,238,632,32),
         ledge(232,196,92), ledge(360,158,92), ledge(496,196,92),
@@ -564,8 +564,8 @@ function buildStage(n){
       bossX: 2380, gateX: 2064, portal:null,
       start:{x:40,y:200}
     };
-  } else if(n===2){
-    L = { name:'STAGE 2', sub:'THE SUNKEN VAULT', worldW:2880, theme:'cave', platformStyle:'classicStone',
+  } else if(n===3){
+    L = { name:'STAGE 3', sub:'THE SUNKEN VAULT', worldW:2880, theme:'cave', platformStyle:'classicStone',
       solids:[
         S(0,238,620,32), S(684,238,560,32), S(1308,238,620,32), S(1992,238,888,32),
         ledge(150,192,92), ledge(288,152,92),
@@ -595,7 +595,7 @@ function buildStage(n){
       start:{x:40,y:200}
     };
   } else {
-    L = { name:'STAGE 3', sub:'THE VERDANT GARDEN · ROOM 1', worldW:1440, theme:'garden', platformStyle:'grassEarth',
+    L = { name:'STAGE 1', sub:'THE VERDANT GARDEN · ROOM 1', worldW:1440, theme:'garden', platformStyle:'grassEarth',
       solids:[
         S(0,238,430,32), S(486,238,390,32), S(932,238,508,32),
         ledge(142,194,92), ledge(276,156,92),
@@ -637,7 +637,7 @@ function startStage(n, keepState){
   stageNum = n;
   level = buildStage(n);
   player = newPlayer(level.start.x, level.start.y);
-  if(n===2) player.hp = player.maxhp;
+  if(n===3) player.hp = player.maxhp;
   cam.x = 0; shake=0;
   state = 'intro'; stateAdvance=false;
 }
@@ -1969,7 +1969,7 @@ function drawOver(){
   ctx.fillStyle='rgba(20,4,10,0.7)'; ctx.fillRect(0,0,VW,VH);
   centerPanel();
   txt('GAME OVER', 158, 100, 16, '#ff5a76');
-  txt(stageNum===1 ? 'THE RUINS CLAIM ANOTHER WIZARD…' : stageNum===2 ? 'THE VAULT GOES DARK…' : 'THE GARDEN FALLS QUIET…', 96, 132, 8, '#fff');
+  txt(stageNum===2 ? 'THE RUINS CLAIM ANOTHER WIZARD…' : stageNum===3 ? 'THE VAULT GOES DARK…' : 'THE GARDEN FALLS QUIET…', 96, 132, 8, '#fff');
   if(Math.floor(runTime*2)%2===0) txt('PRESS ENTER / TAP TO RETRY ' + level.name, 92, 168, 8, '#ffd76a');
   ctx.restore();
 }
@@ -2016,7 +2016,7 @@ function frame(ts){
     shake = Math.max(0, shake - dt*14); flashT = Math.max(0, flashT - dt*3);
     updatePlayer(dt);
     // boss trigger
-    if(stageNum===1 && !bossActive && !bossDefeated && player.x > level.gateX + 36) spawnBoss();
+    if(stageNum===2 && !bossActive && !bossDefeated && player.x > level.gateX + 36) spawnBoss();
     if(bossActive && boss && !boss.dead) updateBoss(dt);
     if(bossDefeated && getTimer>0){
       getTimer -= dt;
@@ -2031,7 +2031,7 @@ function frame(ts){
   }
   else if(state==='get'){
     drawGet();
-    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; startStage(2); }
+    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; startStage(3); }
   }
   else if(state==='over'){
     drawOver();
@@ -2039,7 +2039,7 @@ function frame(ts){
   }
   else if(state==='clear'){
     drawClear();
-    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===2){ startStage(3); } else { shieldUnlocked=false; runTime=0; startStage(1); } }
+    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===1){ startStage(2); } else if(stageNum===2){ startStage(3); } else { shieldUnlocked=false; runTime=0; startStage(1); } }
   }
   else if(state==='pause'){
     drawWorld();
