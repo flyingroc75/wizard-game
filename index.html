@@ -1296,6 +1296,8 @@ var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
 var gardenGroundSprite = new Image();
 gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
+var gardenTopperSprite = new Image();
+gardenTopperSprite.src = 'assets/verdant-garden-topper-v1.webp';
 function drawGrassEarthFloor(left,right,y){
   const top=y-3, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
@@ -1313,6 +1315,14 @@ function drawGrassEarthFloor(left,right,y){
     }
   } else {
     R(edge,top,width,bottom-top,'#704326');
+  }
+  // Overlay the separately tiled Version 1 grass topper on Verdant Garden floors.
+  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
+    const topperW=gardenTopperSprite.naturalWidth;
+    const topperH=gardenTopperSprite.naturalHeight;
+    for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
+    }
   }
   ctx.restore();
 }
