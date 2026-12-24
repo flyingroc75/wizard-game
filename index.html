@@ -1294,34 +1294,25 @@ function drawBG(){
 }
 var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
-var grassEarthFloorSprite = new Image();
-grassEarthFloorSprite.src = 'assets/verdant-garden-floor.webp';
+var gardenGroundSprite = new Image();
+gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 function drawGrassEarthFloor(left,right,y){
   const top=y-3, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
   if(end<=start)return;
   const edge=start-scroll, width=end-start;
   ctx.save(); ctx.beginPath(); ctx.rect(edge,top,width,bottom-top); ctx.clip();
-  if(grassEarthFloorSprite.complete && grassEarthFloorSprite.naturalWidth){
-    const tileW=grassEarthFloorSprite.naturalWidth/2;
-    const tileH=grassEarthFloorSprite.naturalHeight/2;
-    const soilSourceY=16;
-    const soilSourceH=grassEarthFloorSprite.naturalHeight-soilSourceY;
-    const soilTileH=soilSourceH/2;
+  if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
+    const tileW=gardenGroundSprite.naturalWidth;
+    const tileH=gardenGroundSprite.naturalHeight;
     for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
       const sx=wx-scroll;
-      // The top cap uses the supplied sprite unchanged.
-      ctx.drawImage(grassEarthFloorSprite,0,0,grassEarthFloorSprite.naturalWidth,grassEarthFloorSprite.naturalHeight,sx,top,tileW,tileH);
-      // Continue the sprite's own soil pixels vertically; never substitute a procedural slab.
-      for(let soilY=top+tileH;soilY<bottom;soilY+=soilTileH){
-        const drawH=Math.min(soilTileH,bottom-soilY);
-        ctx.drawImage(grassEarthFloorSprite,0,soilSourceY,grassEarthFloorSprite.naturalWidth,soilSourceH,
-          sx,soilY,tileW,soilTileH);
+      for(let soilY=top;soilY<bottom;soilY+=tileH){
+        ctx.drawImage(gardenGroundSprite,sx,soilY,tileW,tileH);
       }
     }
   } else {
-    R(edge,top,width,bottom-top,'#59351f');
-    R(edge,top,width,7,'#278443'); R(edge,top,width,2,'#65d65a');
+    R(edge,top,width,bottom-top,'#704326');
   }
   ctx.restore();
 }
