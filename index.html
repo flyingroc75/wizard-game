@@ -1321,8 +1321,9 @@ function drawGrassEarthFloor(left,right,y){
     const topperH=10;
     const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
-      // Keep the grass as a slim cap, overlapping the soil by 3px.
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH+3,topperW,topperH);
+      // Overlay the grass within the soil's top edge so it covers the ground,
+      // rather than protruding above it as a separate cap.
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
     }
   }
   ctx.restore();
