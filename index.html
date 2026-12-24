@@ -1299,22 +1299,22 @@ gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 var gardenTopperSprite = new Image();
 gardenTopperSprite.src = 'assets/verdant-garden-topper-v1.webp';
 function drawGrassEarthFloor(left,right,y){
-  const top=y-3, bottom=VH+8, scroll=Math.round(cam.x);
+  const soilTop=y-3, clipTop=y-18, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
   if(end<=start)return;
   const edge=start-scroll, width=end-start;
-  ctx.save(); ctx.beginPath(); ctx.rect(edge,top,width,bottom-top); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(edge,clipTop,width,bottom-clipTop); ctx.clip();
   if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
     const tileW=gardenGroundSprite.naturalWidth;
     const tileH=gardenGroundSprite.naturalHeight;
     for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
       const sx=wx-scroll;
-      for(let soilY=top;soilY<bottom;soilY+=tileH){
+      for(let soilY=soilTop;soilY<bottom;soilY+=tileH){
         ctx.drawImage(gardenGroundSprite,sx,soilY,tileW,tileH);
       }
     }
   } else {
-    R(edge,top,width,bottom-top,'#704326');
+    R(edge,soilTop,width,bottom-soilTop,'#704326');
   }
   // Draw a shallow, separately tiled grass lip directly above the soil.
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
