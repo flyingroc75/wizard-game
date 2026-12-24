@@ -1316,15 +1316,6 @@ function drawGrassEarthFloor(left,right,y){
   } else {
     R(edge,soilTop,width,bottom-soilTop,'#704326');
   }
-  // Draw a shallow, separately tiled grass lip directly above the soil.
-  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=16;
-    const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
-    for(let wx=Math.floor(start/topperW)*topperW;wx<end;wx+=topperW){
-      // Larger grass topper centered over the soil's top edge, covering the seam.
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-topperH/2,topperW,topperH);
-    }
-  }
   ctx.restore();
 }
 function grassEarthSlab(x,y,w,h,seed){
