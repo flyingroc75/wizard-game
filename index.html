@@ -1305,19 +1305,18 @@ function drawGrassEarthFloor(left,right,y){
   if(grassEarthFloorSprite.complete && grassEarthFloorSprite.naturalWidth){
     const tileW=grassEarthFloorSprite.naturalWidth/2;
     const tileH=grassEarthFloorSprite.naturalHeight/2;
+    const soilSourceY=16;
+    const soilSourceH=grassEarthFloorSprite.naturalHeight-soilSourceY;
+    const soilTileH=soilSourceH/2;
     for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
       const sx=wx-scroll;
-      ctx.drawImage(grassEarthFloorSprite,sx,top,tileW,tileH);
-      // Continue the soil beneath the sprite down to the bottom of the screen.
-      const soilY=top+tileH;
-      if(soilY<bottom){
-        R(sx,soilY,tileW,bottom-soilY,'#704326');
-        for(let yy=soilY+5;yy<bottom;yy+=12){
-          R(sx+8,yy,Math.max(8,tileW-18),5,'#80502d');
-          R(sx+Math.floor(tileW*.55),yy+3,Math.max(5,tileW*.22),3,'#925a32');
-          R(sx+Math.floor(tileW*.18),yy+1,5,3,'#b87943');
-        }
-        R(sx,bottom-3,tileW,3,'#30251f');
+      // The top cap uses the supplied sprite unchanged.
+      ctx.drawImage(grassEarthFloorSprite,0,0,grassEarthFloorSprite.naturalWidth,grassEarthFloorSprite.naturalHeight,sx,top,tileW,tileH);
+      // Continue the sprite's own soil pixels vertically; never substitute a procedural slab.
+      for(let soilY=top+tileH;soilY<bottom;soilY+=soilTileH){
+        const drawH=Math.min(soilTileH,bottom-soilY);
+        ctx.drawImage(grassEarthFloorSprite,0,soilSourceY,grassEarthFloorSprite.naturalWidth,soilSourceH,
+          sx,soilY,tileW,soilTileH);
       }
     }
   } else {
