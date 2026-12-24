@@ -1229,17 +1229,41 @@ function drawBG(){
 }
 var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
-function stoneSlab(x,y,w,h,seed,fullHeight=false){
-  // Use the supplied Option 1 artwork itself, not a procedural approximation.
+// Run the inner masonry across each floor, including the camera margins.
+// Mirror alternate strips so the stones meet along matching pixel columns.
+function drawFloor(left,right,y){
+  const top=y-3, bottom=VH+8;
+  const scroll=Math.round(cam.x);
+  const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
+  if(end<=start) return;
+  R(start-scroll,y,end-start,bottom-y,'#24263f');
+  if(!classicStoneSprite.complete || !classicStoneSprite.naturalWidth) return;
+  ctx.imageSmoothingEnabled=false;
+  const stride=128;
+  for(let tile=Math.floor(start/stride);tile*stride<end;tile++){
+    const base=tile*stride;
+    const x=Math.max(start,base), w=Math.min(end,base+stride)-x;
+    const flip=tile%2!==0;
+    const src=16+(flip ? stride-(x-base)-w : x-base);
+    ctx.save();
+    ctx.translate(x-scroll+(flip?w:0),top);
+    if(flip) ctx.scale(-1,1);
+    ctx.drawImage(classicStoneSprite,src,0,w,24,0,0,w,24);
+    // Continue the lower courses through the bottom, even during a slam.
+    for(let row=24;row<bottom-top;row+=19){
+      ctx.drawImage(classicStoneSprite,src,5,w,19,0,row,w,19);
+    }
+    ctx.restore();
+  }
+  R(start-scroll,top+24,end-start,bottom-top-24,'#0b0a244d');
+}
+function stoneSlab(x,y,w,h,seed){
   if(classicStoneSprite.complete && classicStoneSprite.naturalWidth){
     ctx.imageSmoothingEnabled = false;
-    var tileW = fullHeight || w>120 ? 160 : w;
+    var tileW = w>120 ? 160 : w;
     for(var dx=0; dx<w; dx+=tileW){
       var dw=Math.min(tileW,w-dx);
-      // Keep the finished right edge at pits without shrinking the masonry.
-      var sw=fullHeight ? dw : 160;
-      var dh=fullHeight ? 30 : dw*(30/160);
-      ctx.drawImage(classicStoneSprite,160-sw,0,sw,30,x+dx,y-3,dw,dh);
+      ctx.drawImage(classicStoneSprite,0,0,160,30,x+dx,y-3,dw,dw*(30/160));
     }
     return;
   }
@@ -1302,14 +1326,18 @@ function stoneSlab(x,y,w,h,seed,fullHeight=false){
   }
 }
 function drawSolids(){
-  // Decorative foundations outside the playable area have no collision.
-  if(cam.x<0) stoneSlab(0,238,-cam.x,32,0);
-  if(cam.x+VW>level.worldW) stoneSlab(level.worldW-cam.x,238,cam.x+VW-level.worldW,32,level.worldW);
   level.solids.forEach(function(s){
+    if(s.y===238 && !s.oneWay){
+      // Extend only the outside boundaries. Interior gaps remain open.
+      const left=s.x===0 ? Math.min(0,Math.round(cam.x)-16) : s.x;
+      const end=s.x+s.w;
+      const right=end===level.worldW ? Math.max(end,Math.round(cam.x)+VW+16) : end;
+      drawFloor(left,right,s.y);
+      return;
+    }
     if(s.x+s.w < cam.x-20 || s.x > cam.x+VW+20) return;
     var x = s.x-cam.x;
-    // Both stages explicitly opt into Option 1; Twilight Ruins no longer relies on a default style.
-    if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x, s.y===238 && !s.oneWay);
+    if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x);
     // vines hanging off floating platforms
     if(s.h<=14){
       ctx.fillStyle='#2c4a26';
