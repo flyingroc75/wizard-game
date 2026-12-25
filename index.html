@@ -1437,58 +1437,73 @@ gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 function drawGardenGrassEdge(left,right,y,scroll){
   const x0=Math.floor(left), x1=Math.ceil(right), sx=x0-scroll, width=x1-x0;
   ctx.save();
-  ctx.beginPath(); ctx.rect(sx,y-9,width,24); ctx.clip();
+  ctx.beginPath(); ctx.rect(sx,y-9,width,25); ctx.clip();
 
-  // Bright, softly stepped turf crown: keep the collision line level while
-  // giving the visible top a lush, layered pixel-art surface.
-  ctx.fillStyle='#176b0d'; ctx.fillRect(sx,y-3,width,13);
-  ctx.fillStyle='#278d0d'; ctx.fillRect(sx,y-5,width,9);
-  ctx.fillStyle='#50cf16'; ctx.fillRect(sx,y-7,width,7);
-  ctx.fillStyle='#8bea20'; ctx.fillRect(sx,y-8,width,5);
-  ctx.fillStyle='#b4f64a'; ctx.fillRect(sx,y-8,width,2);
+  // Flat turf crown. Only the underside is jagged, so the collision top
+  // remains perfectly level while the grass forms a pointed silhouette.
+  ctx.fillStyle='#17680b'; ctx.fillRect(sx,y-3,width,13);
+  ctx.fillStyle='#278e0c'; ctx.fillRect(sx,y-6,width,9);
+  ctx.fillStyle='#50cf12'; ctx.fillRect(sx,y-8,width,7);
+  ctx.fillStyle='#83ed20'; ctx.fillRect(sx,y-8,width,4);
+  ctx.fillStyle='#b5f64b'; ctx.fillRect(sx,y-8,width,1);
 
-  // Large overlapping leafy cushions with uneven, rounded pixel contours.
-  for(let wx=Math.floor(x0/24)*24;wx<x1;wx+=24){
-    const n=Math.abs(Math.imul(Math.floor(wx/24)+73, 1664525));
-    const x=wx-scroll, w=17+(n%8), drop=7+((n>>>4)%7);
-    const dark='#176d0b', shadow='#21870b', green='#39b90e';
-    const lime='#62df12', glow='#8cf027', shine='#b8f84d';
-    ctx.fillStyle=dark;
-    ctx.fillRect(x+2,y-1,w-1,drop+3);
-    ctx.fillRect(x+5,y+drop-1,Math.max(4,w-10),3);
-    ctx.fillStyle=shadow;
-    ctx.fillRect(x,y-4,w,5);
-    ctx.fillRect(x+2,y-1,w+1,drop);
-    ctx.fillStyle=green;
-    ctx.fillRect(x+1,y-6,w-2,4);
-    ctx.fillRect(x+4,y-3,w-1,5);
-    ctx.fillRect(x+7,y+1,Math.max(5,w-12),Math.max(2,drop-2));
-    ctx.fillStyle=lime;
-    ctx.fillRect(x+2,y-7,w-5,3);
-    ctx.fillRect(x+5,y-4,Math.max(5,w-10),3);
-    ctx.fillRect(x+8,y-1,Math.max(4,w-15),2);
-    ctx.fillStyle=glow;
-    ctx.fillRect(x+3,y-8,Math.max(5,w-9),2);
-    ctx.fillRect(x+7,y-6,Math.max(4,w-14),2);
-    ctx.fillStyle=shine;
-    ctx.fillRect(x+5,y-8,4,1);
-    if(n%3===0) ctx.fillRect(x+13,y-7,3,1);
-    // Tapered hanging leaf tips, deliberately varied in width and depth.
-    ctx.fillStyle=dark;
-    if(n%4!==0) ctx.fillRect(x+3,y+drop-2,3,3+(n%3));
-    if(n%3!==1) ctx.fillRect(x+w-6,y+drop-3,3,3+((n>>>7)%4));
-    ctx.fillStyle=green;
-    if(n%4!==0) ctx.fillRect(x+4,y+drop-2,1,2);
-    if(n%3!==1) ctx.fillRect(x+w-5,y+drop-3,1,2);
+  // Repeating but offset pointed tufts: stepped pixel triangles with
+  // broad shoulders and narrow tips, like the supplied grass reference.
+  for(let wx=Math.floor(x0/16)*16;wx<x1;wx+=16){
+    const n=Math.abs(Math.imul(Math.floor(wx/16)+113, 1664525));
+    const x=wx-scroll;
+    const w=9+(n%5), h=8+((n>>>4)%6);
+    // Deep shadow triangle gives each point a crisp, dark underside.
+    ctx.fillStyle='#145d09';
+    for(let row=0;row<h;row+=2){
+      const inset=Math.floor(row/3);
+      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+    }
+    // Main green triangle, inset slightly from the shadow.
+    ctx.fillStyle='#238d0b';
+    for(let row=0;row<h-2;row+=2){
+      const inset=1+Math.floor(row/3);
+      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+    }
+    // Bright lime face catches light along the upper left shoulder.
+    ctx.fillStyle='#48c913';
+    for(let row=0;row<Math.max(4,h-5);row+=2){
+      const inset=1+Math.floor(row/3);
+      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+    }
+    ctx.fillStyle='#8ded24';
+    ctx.fillRect(x+2,y,Math.max(3,w-5),2);
+    ctx.fillStyle='#b5f64b';
+    ctx.fillRect(x+3,y-1,Math.max(2,w-7),1);
   }
 
-  // Small leaf glints and dark separations break up the long bright strip.
-  for(let wx=Math.floor(x0/6)*6;wx<x1;wx+=6){
-    const n=Math.abs(Math.imul(Math.floor(wx/6)+29, 1103515245));
+  // A second, narrower set of offset tips creates overlapping foliage,
+  // avoiding the rectangular hanging blocks of the previous version.
+  for(let wx=Math.floor((x0-7)/23)*23+7;wx<x1;wx+=23){
+    const n=Math.abs(Math.imul(Math.floor(wx/23)+41, 1103515245));
+    const x=wx-scroll, w=6+(n%4), h=6+((n>>>5)%5);
+    ctx.fillStyle='#176b0a';
+    for(let row=0;row<h;row+=2){
+      const inset=Math.floor(row/2);
+      ctx.fillRect(x+inset,y+2+row,Math.max(1,w-inset*2),2);
+    }
+    ctx.fillStyle='#39b80e';
+    for(let row=0;row<h-2;row+=2){
+      const inset=1+Math.floor(row/2);
+      ctx.fillRect(x+inset,y+2+row,Math.max(1,w-inset*2),2);
+    }
+    ctx.fillStyle='#76e51c';
+    ctx.fillRect(x+2,y+2,Math.max(2,w-4),2);
+  }
+
+  // Pixel-sized flecks across the level crown add the mottled lime detail.
+  for(let wx=Math.floor(x0/7)*7;wx<x1;wx+=7){
+    const n=Math.abs(Math.imul(Math.floor(wx/7)+29, 1103515245));
     const x=wx-scroll;
-    if(n%5===0){ctx.fillStyle='#21820b';ctx.fillRect(x+1,y-4,2,2);}
-    if(n%4===1){ctx.fillStyle='#d0ff63';ctx.fillRect(x+2,y-7,2,1);}
-    if(n%7===2){ctx.fillStyle='#48c913';ctx.fillRect(x+4,y-9,2,2);}
+    if(n%3===0){ctx.fillStyle='#a8f33b';ctx.fillRect(x+1,y-7,3,1);}
+    if(n%4===1){ctx.fillStyle='#d0ff63';ctx.fillRect(x+3,y-6,2,1);}
+    if(n%5===2){ctx.fillStyle='#21820b';ctx.fillRect(x+2,y-2,2,2);}
+    if(n%6===4){ctx.fillStyle='#4dc916';ctx.fillRect(x+5,y-4,2,2);}
   }
   ctx.restore();
 }
