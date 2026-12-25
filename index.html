@@ -1431,60 +1431,40 @@ function drawBG(){
 var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
 var gardenGroundSprite = new Image();
-gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
-var gardenTopperSprite = new Image();
-gardenTopperSprite.src = 'assets/verdant-garden-topper-v2.webp';
+gardenGroundSprite.src = 'assets/verdant-garden-ground-grass.webp';
+const gardenGrassCapH = 22;
+function drawGardenSoilTiles(left,right,top,bottom,scroll){
+  if(!gardenGroundSprite.complete || !gardenGroundSprite.naturalWidth){
+    R(left-scroll,top,right-left,bottom-top,'#704326');
+    return;
+  }
+  const tileW=gardenGroundSprite.naturalWidth, tileH=gardenGroundSprite.naturalHeight;
+  const bodyH=tileH-gardenGrassCapH;
+  for(let wx=Math.floor(left/tileW)*tileW;wx<right;wx+=tileW){
+    const sx=wx-scroll;
+    // First row contains the integrated grass edge and soil texture.
+    ctx.drawImage(gardenGroundSprite,sx,top,tileW,tileH);
+    // Continue downward with soil-only pixels so grass appears only at the top.
+    for(let soilY=top+tileH;soilY<bottom;soilY+=bodyH){
+      ctx.drawImage(gardenGroundSprite,0,gardenGrassCapH,tileW,bodyH,sx,soilY,tileW,bodyH);
+    }
+  }
+}
 function drawGrassEarthFloor(left,right,y){
   const soilTop=y-3, bottom=VH+8, scroll=Math.round(cam.x);
-  const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
+  const start=Math.max(left,scroll-8), end=Math.min(right,scroll+VW+8);
   if(end<=start)return;
-  const edge=start-scroll, width=end-start, overhang=8;
+  const edge=start-scroll, width=end-start;
   ctx.save();
-  // Allow the grass lip to extend a little beyond each soil section.
-  ctx.beginPath(); ctx.rect(edge-overhang,soilTop-24,width+overhang*2,bottom-soilTop+24); ctx.clip();
-  if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
-    const tileW=gardenGroundSprite.naturalWidth;
-    const tileH=gardenGroundSprite.naturalHeight;
-    for(let wx=Math.floor(start/tileW)*tileW;wx<end;wx+=tileW){
-      const sx=wx-scroll;
-      for(let soilY=soilTop;soilY<bottom;soilY+=tileH){
-        ctx.drawImage(gardenGroundSprite,sx,soilY,tileW,tileH);
-      }
-    }
-  } else {
-    R(edge,soilTop,width,bottom-soilTop,'#704326');
-  }
-  // Overlay the topper with the soil's top edge aligned to its vertical midpoint.
-  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=12;
-    const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
-    const topperStart=start-overhang, topperEnd=end+overhang;
-    for(let wx=Math.floor(topperStart/topperW)*topperW;wx<topperEnd;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
-    }
-  }
+  ctx.beginPath(); ctx.rect(edge,soilTop,width,bottom-soilTop); ctx.clip();
+  drawGardenSoilTiles(start,end,soilTop,bottom,scroll);
   ctx.restore();
 }
 function grassEarthSlab(x,y,w,h,seed){
-  const soilTop=y-3, bottom=y+h, scroll=Math.round(cam.x), overhang=8;
+  const soilTop=y-3, bottom=y+h, scroll=Math.round(cam.x);
   ctx.save();
-  ctx.beginPath(); ctx.rect(x-scroll-overhang,soilTop-24,w+overhang*2,h+27); ctx.clip();
-  if(gardenGroundSprite.complete && gardenGroundSprite.naturalWidth){
-    const tileW=gardenGroundSprite.naturalWidth, tileH=gardenGroundSprite.naturalHeight;
-    for(let wx=Math.floor(x/tileW)*tileW;wx<x+w;wx+=tileW){
-      for(let soilY=soilTop;soilY<bottom;soilY+=tileH){
-        ctx.drawImage(gardenGroundSprite,wx-scroll,soilY,tileW,tileH);
-      }
-    }
-  } else {
-    R(x-scroll,soilTop,w,bottom-soilTop,'#704326');
-  }
-  if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=12, topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
-    for(let wx=Math.floor((x-overhang)/topperW)*topperW;wx<x+w+overhang;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
-    }
-  }
+  ctx.beginPath(); ctx.rect(x-scroll,soilTop,w,h+3); ctx.clip();
+  drawGardenSoilTiles(x,x+w,soilTop,bottom,scroll);
   ctx.restore();
 }
 // Run the inner masonry across each floor, including the camera margins.
