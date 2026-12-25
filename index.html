@@ -339,9 +339,50 @@ var VW = 480, VH = 270;
 
 /* ---------- audio (tiny synth, resumed on first gesture) ---------- */
 var AC = null, soundOn = true;
-function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+// Recover the existing sound effects on a user gesture, including after
+// an interruption in the installed app. Never change the player's mute choice.
+let audioClock=0, audioCheckedAt=0;
+function ac(){
+  if(!soundOn || document.hidden) return null;
+  const now=performance.now();
+  // A restored context can report running even when its clock has stopped.
+  const stalled=AC && AC.state==='running' && now-audioCheckedAt>750 &&
+    AC.currentTime===audioClock;
+  if(stalled){
+    const old=AC;
+    AC=null;
+    old.close().catch(()=>{});
+  }
+  if(!AC || AC.state==='closed'){
+    try { AC=new (window.AudioContext||window.webkitAudioContext)(); }
+    catch { return null; }
+  }
+  if(AC.state==='suspended' || AC.state==='interrupted'){
+    AC.resume().catch(()=>{}); // Retry on the next gesture if blocked.
+  }
+  if(AC.currentTime!==audioClock || !audioCheckedAt || AC.state!=='running' || stalled){
+    audioClock=AC.currentTime;
+    audioCheckedAt=now;
+  }
+  return AC;
+}
+function restoreAudio(){
+  if(AC && !document.hidden && soundOn){
+    audioCheckedAt=performance.now();
+    ac();
+  }
+}
+window.addEventListener('pageshow',restoreAudio);
+window.addEventListener('focus',restoreAudio);
+document.addEventListener('visibilitychange',restoreAudio);
+// A touch release can unlock playback when touchstart could not.
+window.addEventListener('touchend',()=>{
+  if(AC && AC.state!=='running') ac();
+},{capture:true,passive:true});
 function tone(f0,f1,dur,type,vol,delay){
-  if(!soundOn) return; var a=ac(); if(!a) return;
+  if(!soundOn || document.hidden) return;
+  var a=AC;
+  if(!a || a.state!=='running') return; // Avoid queuing stale effects during interruption.
   var t=a.currentTime+(delay||0);
   var o=a.createOscillator(), g=a.createGain();
   o.type=type||'square'; o.frequency.setValueAtTime(f0,t);
@@ -544,9 +585,9 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
   });
   sync();
 })();
-document.getElementById('btnPause').addEventListener('click',function(){if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
+document.getElementById('btnPause').addEventListener('click',function(){if(state==='pause') ac(); if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.setAttribute('aria-pressed',String(soundOn)); this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
-document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause') startStage(stageNum, true); });
+document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause'){ ac(); startStage(stageNum, true); } });
 
 function anyKey(){ stateAdvance = true; }
 var stateAdvance = false;
