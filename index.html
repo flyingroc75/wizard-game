@@ -1437,73 +1437,65 @@ gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 function drawGardenGrassEdge(left,right,y,scroll){
   const x0=Math.floor(left), x1=Math.ceil(right), sx=x0-scroll, width=x1-x0;
   ctx.save();
-  ctx.beginPath(); ctx.rect(sx,y-9,width,25); ctx.clip();
+  // Grass is drawn directly over the original soil tile. There is no
+  // continuous green cap: every blade narrows to a visible pointed tip.
+  ctx.beginPath(); ctx.rect(sx,y-4,width,23); ctx.clip();
 
-  // Flat turf crown. Only the underside is jagged, so the collision top
-  // remains perfectly level while the grass forms a pointed silhouette.
-  ctx.fillStyle='#17680b'; ctx.fillRect(sx,y-3,width,13);
-  ctx.fillStyle='#278e0c'; ctx.fillRect(sx,y-6,width,9);
-  ctx.fillStyle='#50cf12'; ctx.fillRect(sx,y-8,width,7);
-  ctx.fillStyle='#83ed20'; ctx.fillRect(sx,y-8,width,4);
-  ctx.fillStyle='#b5f64b'; ctx.fillRect(sx,y-8,width,1);
-
-  // Repeating but offset pointed tufts: stepped pixel triangles with
-  // broad shoulders and narrow tips, like the supplied grass reference.
-  for(let wx=Math.floor(x0/16)*16;wx<x1;wx+=16){
-    const n=Math.abs(Math.imul(Math.floor(wx/16)+113, 1664525));
+  // Main row of overlapping, downward-pointing pixel blades.
+  for(let wx=Math.floor((x0-5)/11)*11+5;wx<x1;wx+=11){
+    const n=Math.abs(Math.imul(Math.floor(wx/11)+113,1664525));
     const x=wx-scroll;
-    const w=9+(n%5), h=8+((n>>>4)%6);
-    // Deep shadow triangle gives each point a crisp, dark underside.
-    ctx.fillStyle='#145d09';
+    const w=10+(n%6), h=11+((n>>>4)%7);
+    // Dark outline and lower-right shadow define the triangular silhouette.
     for(let row=0;row<h;row+=2){
-      const inset=Math.floor(row/3);
-      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+      const inset=Math.floor(row*0.46);
+      const rw=Math.max(1,w-inset*2);
+      ctx.fillStyle='#145b09';
+      ctx.fillRect(x+inset,y-2+row,rw,2);
     }
-    // Main green triangle, inset slightly from the shadow.
-    ctx.fillStyle='#238d0b';
+    // Deep green body, inset from the outline.
     for(let row=0;row<h-2;row+=2){
-      const inset=1+Math.floor(row/3);
-      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+      const inset=1+Math.floor(row*0.43);
+      const rw=Math.max(1,w-2-inset*2);
+      ctx.fillStyle=(n%3===0)?'#23880b':'#2b9d0d';
+      ctx.fillRect(x+inset+1,y-2+row,rw,2);
     }
-    // Bright lime face catches light along the upper left shoulder.
-    ctx.fillStyle='#48c913';
-    for(let row=0;row<Math.max(4,h-5);row+=2){
-      const inset=1+Math.floor(row/3);
-      ctx.fillRect(x+inset,y+row,Math.max(2,w-inset*2),2);
+    // Bright upper-left face; it follows the blade taper rather than forming a bar.
+    for(let row=0;row<Math.floor(h*0.58);row+=2){
+      const inset=2+Math.floor(row*0.40);
+      const rw=Math.max(1,Math.floor(w*0.58)-inset);
+      ctx.fillStyle=row<4?'#83e51d':'#50c914';
+      ctx.fillRect(x+inset,y-2+row,rw,2);
     }
-    ctx.fillStyle='#8ded24';
-    ctx.fillRect(x+2,y,Math.max(3,w-5),2);
-    ctx.fillStyle='#b5f64b';
-    ctx.fillRect(x+3,y-1,Math.max(2,w-7),1);
+    // Tiny highlight pixels near the broad root of each blade.
+    ctx.fillStyle='#b5f34a';
+    ctx.fillRect(x+2,y-2,Math.max(1,Math.floor(w*0.28)),1);
   }
 
-  // A second, narrower set of offset tips creates overlapping foliage,
-  // avoiding the rectangular hanging blocks of the previous version.
-  for(let wx=Math.floor((x0-7)/23)*23+7;wx<x1;wx+=23){
-    const n=Math.abs(Math.imul(Math.floor(wx/23)+41, 1103515245));
-    const x=wx-scroll, w=6+(n%4), h=6+((n>>>5)%5);
-    ctx.fillStyle='#176b0a';
+  // A staggered second layer creates smaller, sharper points between blades.
+  for(let wx=Math.floor((x0-2)/17)*17+2;wx<x1;wx+=17){
+    const n=Math.abs(Math.imul(Math.floor(wx/17)+41,1103515245));
+    const x=wx-scroll, w=6+(n%4), h=8+((n>>>5)%5);
     for(let row=0;row<h;row+=2){
-      const inset=Math.floor(row/2);
-      ctx.fillRect(x+inset,y+2+row,Math.max(1,w-inset*2),2);
+      const inset=Math.floor(row*0.48);
+      ctx.fillStyle='#17680a';
+      ctx.fillRect(x+inset,y+1+row,Math.max(1,w-inset*2),2);
     }
-    ctx.fillStyle='#39b80e';
     for(let row=0;row<h-2;row+=2){
-      const inset=1+Math.floor(row/2);
-      ctx.fillRect(x+inset,y+2+row,Math.max(1,w-inset*2),2);
+      const inset=1+Math.floor(row*0.45);
+      ctx.fillStyle='#3caf10';
+      ctx.fillRect(x+inset,y+1+row,Math.max(1,w-2-inset*2),2);
     }
-    ctx.fillStyle='#76e51c';
-    ctx.fillRect(x+2,y+2,Math.max(2,w-4),2);
+    ctx.fillStyle='#8eea27';
+    ctx.fillRect(x+1,y+1,Math.max(2,w-3),2);
   }
 
-  // Pixel-sized flecks across the level crown add the mottled lime detail.
-  for(let wx=Math.floor(x0/7)*7;wx<x1;wx+=7){
-    const n=Math.abs(Math.imul(Math.floor(wx/7)+29, 1103515245));
+  // Sparse lime flecks add texture without creating a flat green surface.
+  for(let wx=Math.floor(x0/13)*13;wx<x1;wx+=13){
+    const n=Math.abs(Math.imul(Math.floor(wx/13)+29,1103515245));
     const x=wx-scroll;
-    if(n%3===0){ctx.fillStyle='#a8f33b';ctx.fillRect(x+1,y-7,3,1);}
-    if(n%4===1){ctx.fillStyle='#d0ff63';ctx.fillRect(x+3,y-6,2,1);}
-    if(n%5===2){ctx.fillStyle='#21820b';ctx.fillRect(x+2,y-2,2,2);}
-    if(n%6===4){ctx.fillStyle='#4dc916';ctx.fillRect(x+5,y-4,2,2);}
+    if(n%3===0){ctx.fillStyle='#c4fa55';ctx.fillRect(x+2,y-3,2,1);}
+    if(n%4===1){ctx.fillStyle='#68d91a';ctx.fillRect(x+5,y-2,2,1);}
   }
   ctx.restore();
 }
