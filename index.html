@@ -2037,12 +2037,14 @@ function drawHUD(){
     R(22,28,43*player.mana/100,1,'#edffff');
   }
   ctx.restore();
-  // Verdant Garden only: show the player's world-space horizontal pixel position.
+  // Verdant Garden only: show the player's world-space X and Y pixel positions.
   if(level && level.theme==='garden'){
-    const worldPixel=Math.max(0,Math.floor(player.x+player.w/2));
-    R(VW-112,6,106,19,'#100d26dc');
+    const worldX=Math.max(0,Math.floor(player.x+player.w/2));
+    const worldY=Math.max(0,Math.floor(player.y+player.h/2));
+    R(VW-112,6,106,29,'#100d26dc');
     R(VW-112,6,106,1,'#78d96b');
-    txt('X: '+worldPixel+' PX',VW-8,12,6,'#b9ff9a','right');
+    txt('X: '+worldX+' PX',VW-8,10,6,'#b9ff9a','right');
+    txt('Y: '+worldY+' PX',VW-8,21,6,'#b9ff9a','right');
   }
   if(bossActive && boss && !boss.dead){
     centerPanel();
