@@ -1433,7 +1433,7 @@ classicStoneSprite.src = 'assets/classic-stone-option1.png';
 var gardenGroundSprite = new Image();
 gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 var gardenTopperSprite = new Image();
-gardenTopperSprite.src = 'assets/verdant-garden-topper-v1.webp';
+gardenTopperSprite.src = 'assets/verdant-garden-topper-v2.webp';
 function drawGrassEarthFloor(left,right,y){
   const soilTop=y-3, bottom=VH+8, scroll=Math.round(cam.x);
   const start=Math.max(left,scroll-16), end=Math.min(right,scroll+VW+16);
@@ -1456,11 +1456,11 @@ function drawGrassEarthFloor(left,right,y){
   }
   // Overlay the topper with the soil's top edge aligned to its vertical midpoint.
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=24;
+    const topperH=12;
     const topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     const topperStart=start-overhang, topperEnd=end+overhang;
     for(let wx=Math.floor(topperStart/topperW)*topperW;wx<topperEnd;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3-topperH/2,topperW,topperH);
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
     }
   }
   ctx.restore();
@@ -1480,9 +1480,9 @@ function grassEarthSlab(x,y,w,h,seed){
     R(x-scroll,soilTop,w,bottom-soilTop,'#704326');
   }
   if(gardenTopperSprite.complete && gardenTopperSprite.naturalWidth){
-    const topperH=24, topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
+    const topperH=12, topperW=gardenTopperSprite.naturalWidth*(topperH/gardenTopperSprite.naturalHeight);
     for(let wx=Math.floor((x-overhang)/topperW)*topperW;wx<x+w+overhang;wx+=topperW){
-      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3-topperH/2,topperW,topperH);
+      ctx.drawImage(gardenTopperSprite,wx-scroll,y-3,topperW,topperH);
     }
   }
   ctx.restore();
