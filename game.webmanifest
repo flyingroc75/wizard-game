@@ -5,7 +5,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "theme_color": "#101628",
   "background_color": "#101628",
   "icons": [{"src":"wizard.png","type":"image/png","sizes":"192x192"}]

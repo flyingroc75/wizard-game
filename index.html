@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Wizard C" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="manifest" href="./game.webmanifest" />
+    <link rel="manifest" href="./game.webmanifest?v=2" />
     <link rel="apple-touch-icon" href="./wizard.png" />
     <link rel="icon" href="./wizard.png" />
     <title>Wizard C · Twilight Ruins</title>
@@ -148,9 +148,9 @@
       .tools button { touch-action:manipulation; }
       #installHint { color:#ffdfa2; font:600 14px/1.4 system-ui; text-align:center; }
       @media (orientation:portrait), (min-height:511px) and (any-pointer:fine) {
-        html.game-full .gallery, html.game-full .gallery-head, html.game-full .hint { display:none; }
-        html.game-full body { padding:8px; justify-content:center; min-height:100dvh; }
-        html.game-full .wrap { max-width:min(100%,calc((100dvh - 135px)*16/9)); }
+        html.game-full:not(.touched) .gallery, html.game-full:not(.touched) .gallery-head, html.game-full:not(.touched) .hint { display:none; }
+        html.game-full:not(.touched) body { padding:8px; justify-content:center; min-height:100dvh; }
+        html.game-full:not(.touched) .wrap { max-width:min(100%,calc((100dvh - 135px)*16/9)); }
       }
       @media (orientation:landscape) {
         html.touched {touch-action:none;overscroll-behavior:none;overflow:hidden}
@@ -520,7 +520,6 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
   const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   const active=()=>document.fullscreenElement || document.webkitFullscreenElement;
-  let locked=false;
   function sync(){
     const full=!!active();
     const installed=standalone.matches || navigator.standalone;
@@ -528,10 +527,6 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
     button.hidden=!supported || (!!installed && !full);
     button.textContent=full?'EXIT FULL':'FULLSCREEN';
     hint.hidden=!!(full || installed || supported || !apple);
-    if(!full && locked){
-      locked=false;
-      screen.orientation.unlock();
-    }
   }
   document.addEventListener('fullscreenchange',sync);
   document.addEventListener('webkitfullscreenchange',sync);
@@ -545,13 +540,6 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
       hint.hidden=false;
       button.hidden=true;
       return;
-    }
-    if(active() && navigator.maxTouchPoints && screen.orientation?.lock){
-      try {
-        await screen.orientation.lock('landscape');
-        locked=true;
-        sync();
-      } catch { /* Manual rotation remains available. */ }
     }
   });
   sync();
