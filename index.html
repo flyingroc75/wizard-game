@@ -1220,7 +1220,7 @@ function updateEnemies(dt){
         for(var gi=0;gi<gardenSolids.length;gi++){
           var gs = gardenSolids[gi];
           var horizontalHit = pk.x+pickupW>gs.x && pk.x<gs.x+gs.w;
-          if(horizontalHit && prevBottom<=gs.y+1 && nextBottom>=gs.y && (landingY===null || gs.y<landingY)){
+          if(horizontalHit && prevPickupY<=gs.y && nextBottom>=gs.y && (landingY===null || gs.y<landingY)){
             landingY = gs.y;
           }
         }
