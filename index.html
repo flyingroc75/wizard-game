@@ -181,6 +181,79 @@
           --pad:clamp(48px,min(9vw,19dvh),78px);--inset:10px;
         }
       }
+      @media (orientation:portrait) {
+        html.touched {overscroll-behavior:none;background:#15172d}
+        html.touched body {
+          min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+          justify-content:center;background:linear-gradient(145deg,#414565,#25294a 60%,#181b34);
+        }
+        html.touched .wrap {
+          width:100%;max-width:min(760px,100dvh);gap:0;padding:0 2.5%;
+          height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+          max-height:1250px;justify-content:center;
+        }
+        .touched .hint,.touched .gallery,.touched .gallery-head,.touched .title small,.touched #installHint {display:none}
+        .touched .bar {padding:0 2%;height:clamp(42px,9dvh,80px);border:0;gap:0;flex:none}
+        .touched .title {font-size:clamp(10px,3vw,16px);letter-spacing:1px;text-shadow:0 2px #0e1025}
+        .touched .title::before {
+          content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 8px 2px 0;
+          background:#88ffe3;box-shadow:0 0 7px #5df5cd;
+        }
+        .touched .tools {gap:clamp(4px,1.5vw,12px);flex-wrap:nowrap}
+        .touched .tools button {
+          width:clamp(32px,9vw,46px);height:clamp(32px,9vw,46px);padding:0;
+          border:1px solid #646986;border-radius:12px;font-size:0;background:#21253e;
+          box-shadow:0 2px #11142b,inset 0 2px #ffffff12;
+        }
+        .touched .tools button::before {font: bold 18px/1 system-ui}
+        .touched #btnPause::before {content:"Ⅱ"}
+        .touched #btnSound::before {content:"♪"}
+        .touched #btnSound[aria-pressed="false"]::before {text-decoration:line-through;color:#ff9988}
+        .touched #btnRestart::before {content:"↻"}
+        .touched #btnFull::before {content:"⛶"}
+        .touched .screen {
+          display:flex;flex-direction:column;aspect-ratio:auto;margin:0;overflow:visible;
+          background:none;border:none;box-shadow:none;flex:1;min-height:0;
+        }
+        .touched #game {
+          width:100%;height:auto;aspect-ratio:16/9;flex:none;
+          border-radius:4px;box-shadow:0 0 0 5px #101125,0 2px 0 6px #555a79;
+        }
+        .touched .touch {
+          position:relative;inset:auto;flex:1;min-height:0;
+          --pad:clamp(46px,min(18vw,14dvh),110px);
+          --inset:3%; --gap:clamp(8px,2.6vw,18px);
+          --base:calc(45% - var(--pad));
+        }
+        .touched .touch::after {
+          content:"";position:absolute;right:7%;bottom:7%;width:22%;height:min(5dvh,40px);
+          transform:skew(-18deg);border-radius:4px;
+          background:repeating-linear-gradient(90deg,#101329 0 5%,#555979 5% 6%,transparent 6% 16%);
+        }
+        .touched .touch button {
+          opacity:1;bottom:var(--base);border:2px solid #ffffff42;color:white;
+          box-shadow:0 5px 0 #11132a,0 1px 0 5px #14162e,inset 0 3px #ffffff24;
+        }
+        .touched .touch button small {font-size:clamp(9px,2.6vw,14px);letter-spacing:.5px}
+        .touched #tStick {
+          --size:calc(var(--pad)*2.05);width:var(--size);height:var(--size);
+          bottom:calc(45% - var(--size)/2);padding:0 5%;
+          background:radial-gradient(circle,#12152a 28%,#272c46 68%,#414860);
+          color:#b1bad6;border-color:#12152a;box-shadow:inset 0 5px 10px #090d20,0 2px #656c8b;
+        }
+        .touched #tStick span {background:radial-gradient(circle at 40% 25%,#919bbb,#505a80 56%,#313955);border-color:#a1acca}
+        .touched #tJump {background:#b34169}
+        .touched #tShoot {background:#7054b5}
+        .touched #tShield {background:#247779;bottom:calc(var(--base) + var(--pad) + var(--gap))}
+        .touched .touch button.on:not(#tStick) {
+          transform:translateY(3px);filter:brightness(1.25);box-shadow:0 2px #11132a,0 0 0 4px #15172e;
+        }
+        @media (max-aspect-ratio:1/1) and (min-aspect-ratio:4/5) {
+          .touched .touch {--pad:min(12dvh,15vw);--base:calc(48% - var(--pad))}
+          .touched .touch::after {display:none}
+          .touched #tStick {bottom:calc(48% - var(--size)/2)}
+        }
+      }
     </style>
   </head>
   <body>
