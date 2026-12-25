@@ -1205,8 +1205,28 @@ function updateEnemies(dt){
   });
   // pickups
   for(var i=pickups.length-1;i>=0;i--){
-    var pk = pickups[i]; pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt;
-    if(pk.y > 226) { pk.y = 226; pk.vy = 0; }
+    var pk = pickups[i];
+    var prevPickupY = pk.y;
+    pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt;
+    if(level.theme==='garden'){
+      // Land drops on the upper face of the first garden floor surface crossed.
+      var pickupW = pk.kind==='heart'?16:8;
+      var pickupH = pk.kind==='heart'?14:10;
+      var prevBottom = prevPickupY + pickupH;
+      var nextBottom = pk.y + pickupH;
+      var gardenSolids = activeSolids();
+      var landingY = null;
+      if(pk.vy>=0){
+        for(var gi=0;gi<gardenSolids.length;gi++){
+          var gs = gardenSolids[gi];
+          var horizontalHit = pk.x+pickupW>gs.x && pk.x<gs.x+gs.w;
+          if(horizontalHit && prevBottom<=gs.y+1 && nextBottom>=gs.y && (landingY===null || gs.y<landingY)){
+            landingY = gs.y;
+          }
+        }
+      }
+      if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; }
+    } else if(pk.y > 226) { pk.y = 226; pk.vy = 0; }
     if(overlap(player, pk)){
       if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
       else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
