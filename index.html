@@ -1436,19 +1436,54 @@ gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
 // as a small pixel-art cap, rather than baking a larger/re-scaled soil texture.
 function drawGardenGrassEdge(left,right,y,scroll){
   const x0=Math.floor(left), x1=Math.ceil(right);
+  const sx=x0-scroll, width=x1-x0;
   ctx.save();
-  ctx.beginPath(); ctx.rect(x0-scroll,y-3,x1-x0,12); ctx.clip();
-  // A level top line, with short, shallow pixel tufts along the lower edge.
-  ctx.fillStyle='#48b80f'; ctx.fillRect(x0-scroll,y-3,x1-x0,3);
-  ctx.fillStyle='#83ed28'; ctx.fillRect(x0-scroll,y-3,x1-x0,2);
-  ctx.fillStyle='#2d9708';
-  const tuftHeights=[2,3,1,4,2,3,2,1,4,2,3,1,2,4,2,3];
-  const highlight=[0,1,0,0,1,0,1,0,0,1,0,0,1,0,1,0];
-  for(let wx=Math.floor(x0/4)*4;wx<x1;wx+=4){
-    const idx=((Math.floor(wx/4)%tuftHeights.length)+tuftHeights.length)%tuftHeights.length;
-    const h=tuftHeights[idx];
-    ctx.fillRect(wx-scroll,y-1,2,h+1);
-    if(highlight[idx]){ctx.fillStyle='#a0f34a';ctx.fillRect(wx-scroll,y-3,2,1);ctx.fillStyle='#2d9708';}
+  ctx.beginPath(); ctx.rect(sx,y-5,width,18); ctx.clip();
+
+  // A continuous, level crown keeps the collision surface visually clean.
+  ctx.fillStyle='#247b16'; ctx.fillRect(sx,y-3,width,8);
+  ctx.fillStyle='#43b51b'; ctx.fillRect(sx,y-4,width,5);
+  ctx.fillStyle='#8ce83a'; ctx.fillRect(sx,y-5,width,2);
+  ctx.fillStyle='#b5f45a'; ctx.fillRect(sx,y-5,width,1);
+
+  // Build irregular overlapping grass clumps in world space so they do not
+  // shimmer or change pattern as the camera moves.
+  for(let wx=Math.floor(x0/12)*12;wx<x1;wx+=12){
+    const n=Math.abs(Math.imul(Math.floor(wx/12)+191, 1103515245));
+    const x=wx-scroll, h1=4+(n%5), h2=3+((n>>>5)%5), w1=5+((n>>>9)%5);
+    const dark='#218313', mid='#39a915', bright='#63d927', light='#a2f04a';
+    // Shadowed underside and the main rounded clump.
+    ctx.fillStyle=dark;
+    ctx.fillRect(x+1,y-1,w1+3,4+h1);
+    ctx.fillRect(x+4,y+2,4,3);
+    ctx.fillStyle=mid;
+    ctx.fillRect(x,y-3,w1+2,4);
+    ctx.fillRect(x+2,y-1,w1+4,3+h1);
+    ctx.fillRect(x+7,y+1,3,h2);
+    // Bright upper planes, broken into chunky pixel highlights.
+    ctx.fillStyle=bright;
+    ctx.fillRect(x+1,y-4,w1-1,2);
+    ctx.fillRect(x+3,y-2,3,2);
+    ctx.fillRect(x+6,y-1,3,2);
+    if(n%3!==0) ctx.fillRect(x+8,y+1,2,2);
+    ctx.fillStyle=light;
+    ctx.fillRect(x+2,y-5,3,1);
+    if(n%4===0) ctx.fillRect(x+7,y-4,2,1);
+    // A few darker blades hang below the turf edge, with green tips.
+    ctx.fillStyle=dark;
+    if(n%2===0) ctx.fillRect(x+2,y+4,2,5+(n%3));
+    if(n%3===1) ctx.fillRect(x+8,y+3,2,4+((n>>>3)%3));
+    ctx.fillStyle=mid;
+    if(n%2===0) ctx.fillRect(x+2,y+4,1,3);
+    if(n%3===1) ctx.fillRect(x+8,y+3,1,3);
+  }
+  // Fine, sparse grass blades add detail without making the top uneven.
+  for(let wx=Math.floor(x0/7)*7;wx<x1;wx+=7){
+    const n=Math.abs(Math.imul(Math.floor(wx/7)+37, 1664525));
+    const x=wx-scroll;
+    ctx.fillStyle=n%2?'#4fc51d':'#79df2d';
+    ctx.fillRect(x+2,y-7,2,2);
+    if(n%3===0) ctx.fillRect(x+5,y-6,1,2);
   }
   ctx.restore();
 }
