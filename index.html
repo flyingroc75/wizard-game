@@ -1431,24 +1431,40 @@ function drawBG(){
 var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
 var gardenGroundSprite = new Image();
-gardenGroundSprite.src = 'assets/verdant-garden-ground-grass.webp';
-const gardenGrassCapH = 22;
+gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
+// Keep the original soil tile at its native dimensions. Grass is drawn on top
+// as a small pixel-art cap, rather than baking a larger/re-scaled soil texture.
+function drawGardenGrassEdge(left,right,y,scroll){
+  const x0=Math.floor(left), x1=Math.ceil(right);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0-scroll,y-3,x1-x0,12); ctx.clip();
+  // A level top line, with short, shallow pixel tufts along the lower edge.
+  ctx.fillStyle='#48b80f'; ctx.fillRect(x0-scroll,y-3,x1-x0,3);
+  ctx.fillStyle='#83ed28'; ctx.fillRect(x0-scroll,y-3,x1-x0,2);
+  ctx.fillStyle='#2d9708';
+  const tuftHeights=[2,3,1,4,2,3,2,1,4,2,3,1,2,4,2,3];
+  const highlight=[0,1,0,0,1,0,1,0,0,1,0,0,1,0,1,0];
+  for(let wx=Math.floor(x0/4)*4;wx<x1;wx+=4){
+    const idx=((Math.floor(wx/4)%tuftHeights.length)+tuftHeights.length)%tuftHeights.length;
+    const h=tuftHeights[idx];
+    ctx.fillRect(wx-scroll,y-1,2,h+1);
+    if(highlight[idx]){ctx.fillStyle='#a0f34a';ctx.fillRect(wx-scroll,y-3,2,1);ctx.fillStyle='#2d9708';}
+  }
+  ctx.restore();
+}
 function drawGardenSoilTiles(left,right,top,bottom,scroll){
   if(!gardenGroundSprite.complete || !gardenGroundSprite.naturalWidth){
     R(left-scroll,top,right-left,bottom-top,'#704326');
-    return;
-  }
-  const tileW=gardenGroundSprite.naturalWidth, tileH=gardenGroundSprite.naturalHeight;
-  const bodyH=tileH-gardenGrassCapH;
-  for(let wx=Math.floor(left/tileW)*tileW;wx<right;wx+=tileW){
-    const sx=wx-scroll;
-    // First row contains the integrated grass edge and soil texture.
-    ctx.drawImage(gardenGroundSprite,sx,top,tileW,tileH);
-    // Continue downward with soil-only pixels so grass appears only at the top.
-    for(let soilY=top+tileH;soilY<bottom;soilY+=bodyH){
-      ctx.drawImage(gardenGroundSprite,0,gardenGrassCapH,tileW,bodyH,sx,soilY,tileW,bodyH);
+  } else {
+    const tileW=gardenGroundSprite.naturalWidth, tileH=gardenGroundSprite.naturalHeight;
+    for(let wx=Math.floor(left/tileW)*tileW;wx<right;wx+=tileW){
+      const sx=wx-scroll;
+      for(let soilY=top;soilY<bottom;soilY+=tileH){
+        ctx.drawImage(gardenGroundSprite,sx,soilY,tileW,tileH);
+      }
     }
   }
+  drawGardenGrassEdge(left,right,top+3,scroll);
 }
 function drawGrassEarthFloor(left,right,y){
   const soilTop=y-3, bottom=VH+8, scroll=Math.round(cam.x);
