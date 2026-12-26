@@ -718,7 +718,9 @@ function buildStage(n){
         {type:'wisp', x:1280, y:35}, // Additional lantern raised 20px total near the exit portal.
         {type:'crawler', x:820, y:0, floorY:238},
         // Additional crawler on the main ground beneath the second stone slab.
-        {type:'crawler', x:870, y:0, floorY:238}
+        {type:'crawler', x:870, y:0, floorY:238},
+        // Stone Golem Monkey patrols the raised garden floor near the exit approach.
+        {type:'stoneMonkey', x:1080, y:0, floorY:99}
       ],
       traps:[], turrets:[], gates:[],
       bossX:0, gateX:0,
@@ -728,14 +730,16 @@ function buildStage(n){
   }
   // init enemies
   L.enemies.forEach(function(e){
-    e.w = e.type==='charger'?26:(e.type==='wisp'?30:18);
-    e.h = e.type==='charger'?24:(e.type==='wisp'?38:20);
+    e.w = e.type==='stoneMonkey'?28:(e.type==='charger'?26:(e.type==='wisp'?30:18));
+    e.h = e.type==='stoneMonkey'?29:(e.type==='charger'?24:(e.type==='wisp'?38:20));
     if(e.type==='wisp'){ e.x+=2; e.y+=3; }
-    e.hp = e.type==='charger'?4:(e.type==='wisp'?2:3);
+    if(e.type==='stoneMonkey'){ e.homeX=e.x; e.attackT=1.2; e.jumpPhase=Math.random()*Math.PI*2; }
+    e.hp = e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='wisp'?2:3));
     e.maxhp = e.hp;
     e.vx=0; e.vy=0; e.dir = (e.x<400)?1:-1; e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
+    if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
     if(e.type==='charger'){ e.y = 238-e.h; }
   });
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
@@ -1116,6 +1120,22 @@ function updateEnemies(dt){
       e.vy = Math.min(400, e.vy + 950*dt);
       e.hitWall=false; moveBody(e, dt, crawlerSol);
       if(e.hitWall) e.dir *= -1;
+    } else if(e.type==='stoneMonkey'){
+      // Short back-and-forth hops on its assigned floor.
+      e.x = e.homeX + Math.sin(e.t*1.25)*34;
+      e.dir = pcx < ecx ? -1 : 1;
+      var hop = Math.max(0,Math.sin(e.t*3.1+e.jumpPhase));
+      e.y = e.floorY-e.h-hop*17;
+      e.attackT -= dt;
+      if(e.attackT<=0 && Math.abs(pcx-ecx)<330 && !player.dead){
+        e.attackT=2.35;
+        var sx=ecx+e.dir*10, sy=e.y+9;
+        var flight=clamp(Math.abs(pcx-sx)/205,0.72,1.2), grav=510;
+        var targetY=player.y+player.h*0.48;
+        eshots.push({x:sx,y:sy,vx:(pcx-sx)/flight,vy:(targetY-sy)/flight-grav*flight/2,r:6,kind:'rock',grav:grav});
+        e.throwT=0.28; warningSound(); tone(310,74,.22,'sawtooth',.05);
+      }
+      e.throwT=Math.max(0,(e.throwT||0)-dt);
     } else if(e.type==='wisp'){
       e.y = e.baseY + Math.sin(e.t*2.2)*10;
       e.x += Math.sin(e.t*0.9)*12*dt;
@@ -1838,11 +1858,44 @@ function drawPlayer(){
   if(player.hurtT>0){ ctx.fillStyle='rgba(255,60,60,0.18)'; ctx.fillRect(wx-2, wy-2, player.w+6, player.h+4); }
 }
 
+function drawStoneMonkey(cx,bottom,dir,flash,hop,throwing){
+  ctx.save();
+  ctx.translate(Math.round(cx),Math.round(bottom));
+  ctx.scale(dir<0?-1:1,1);
+  if(flash) ctx.filter='brightness(0) invert(1)';
+  // Tail, built from chunky stone pixels.
+  R(7,-18,5,5,'#424956'); R(11,-23,5,5,'#59616b'); R(14,-28,5,5,'#424956');
+  R(11,-32,5,4,'#59616b'); R(7,-31,5,4,'#424956');
+  // Feet and compact, heavy torso.
+  R(-10,-5,9,5,'#424956'); R(-9,-9,7,5,'#858b91');
+  R(3,-5,9,5,'#424956'); R(4,-9,7,5,'#858b91');
+  R(-8,-21,18,15,'#59616b'); R(-6,-25,14,8,'#858b91');
+  R(-5,-19,5,7,'#aeb2b2'); R(3,-16,5,7,'#424956');
+  // Moss patches on shoulders and waist.
+  R(-9,-25,6,4,'#668b42'); R(5,-22,7,5,'#73994a');
+  R(-4,-10,8,3,'#52783c');
+  // Head, brow and glowing eyes.
+  R(-7,-34,15,11,'#424956'); R(-5,-37,11,7,'#858b91');
+  R(-7,-31,4,4,'#aeb2b2'); R(5,-31,4,4,'#aeb2b2');
+  R(-4,-32,3,2,'#ff493d'); R(3,-32,3,2,'#ff493d');
+  R(-2,-27,5,2,'#343944');
+  // Arm raised to lob a rock.
+  R(-13,-24,6,10,'#424956'); R(-15,-29,7,7,'#858b91');
+  R(-13,-31,5,4,'#aeb2b2');
+  if(throwing){ R(-17,-34,6,5,'#59616b'); R(-19,-37,5,5,'#858b91'); }
+  // Small moss highlights.
+  R(-4,-38,5,2,'#8eaa54'); R(6,-23,3,2,'#9ab95b');
+  ctx.restore();
+}
+
 function drawEnemies(){
   level.enemies.forEach(function(e){
     if(e.dead) return; var x = e.x-cam.x; if(x<-50||x>VW+50) return;
     var fl = e.flash>0;
-    if(e.type==='crawler'){
+    if(e.type==='stoneMonkey'){
+      drawStoneMonkey(x+e.w/2,e.y+e.h,e.dir,fl,Math.max(0,Math.sin(e.t*3.1+e.jumpPhase)),e.throwT>0);
+      if(e.hp<e.maxhp){ R(x,e.y-6,e.w,3,'#3a0d18'); R(x,e.y-6,e.w*(e.hp/e.maxhp),3,'#ff5a76'); }
+    } else if(e.type==='crawler'){
       const bob=Math.round(Math.sin(e.t*10));
       enemyArt('crawler',x+e.w/2,e.y+e.h+bob,e.dir,fl);
     } else if(e.type==='wisp'){
