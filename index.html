@@ -1057,8 +1057,10 @@ function updateShots(dt){
   for(i=shots.length-1;i>=0;i--){
     var s = shots[i], previousX=s.x; s.x += s.vx*dt; s.life -= dt;
     var kill = s.life<=0;
-    // solids
+    // Magic missiles pass through one-way stone slab platforms in every stage.
+    // Keep collision with solid walls and full ground blocks.
     if(!kill){ var sol = activeSolids(); for(j=0;j<sol.length;j++){ var b=sol[j];
+      if(b.oneWay) continue;
       if(s.x>b.x && s.x<b.x+b.w && s.y>b.y && s.y<b.y+b.h){ kill=true; burst(s.x,s.y,'#cdb2ff',3,40,0.2,1); break; } } }
     // boss
     if(!kill && bossActive && boss && !boss.dead){
