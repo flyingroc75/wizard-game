@@ -2029,7 +2029,7 @@ function drawShots(){
   });
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
-    if(pk.kind==='heart'){ var heart=SPR.heartDrop; if(heart && heart.complete && heart.naturalWidth) ctx.drawImage(heart,x,pk.y+bob,16,14); }
+    if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
     else { var mana=SPR.manaDrop; if(mana && mana.complete && mana.naturalWidth) ctx.drawImage(mana,x-2,pk.y+bob-2,20,18); }
   });
   parts.forEach(function(p){
