@@ -1432,70 +1432,68 @@ var classicStoneSprite = new Image();
 classicStoneSprite.src = 'assets/classic-stone-option1.png';
 var gardenGroundSprite = new Image();
 gardenGroundSprite.src = 'assets/verdant-garden-ground.webp';
-// Keep the original soil tile at its native dimensions. Grass is drawn on top
-// as a small pixel-art cap, rather than baking a larger/re-scaled soil texture.
+var gardenGrassSource = new Image();
+gardenGrassSource.src = 'assets/verdant-garden-floor.webp';
+var gardenGrassTile = null;
+
+// Reuse the vibrant grass artwork from the original garden floor, without
+// bringing back its baked-in soil. Cache a mirrored, transparent turf strip
+// once so the original soil tile and all collision geometry stay unchanged.
+function getGardenGrassTile(){
+  if(gardenGrassTile) return gardenGrassTile;
+  if(!gardenGrassSource.complete || !gardenGrassSource.naturalWidth) return null;
+
+  const sourceX=8, sourceW=gardenGrassSource.naturalWidth-16, sourceY=9, sourceH=29;
+  const crop=document.createElement('canvas');
+  crop.width=sourceW; crop.height=sourceH;
+  const cropCtx=crop.getContext('2d');
+  cropCtx.drawImage(gardenGrassSource,sourceX,sourceY,sourceW,sourceH,0,0,sourceW,sourceH);
+  const pixels=cropCtx.getImageData(0,0,sourceW,sourceH);
+  const data=pixels.data;
+  function isGrass(i){
+    return data[i+3]>0 && data[i+1]>data[i]+3 && data[i+1]>data[i+2]+3;
+  }
+  // Retain the connected green canopy and pointed tips. Drop the brown soil
+  // between the tips and avoid isolated colored specks below the canopy.
+  for(let x=0;x<sourceW;x++){
+    let lastGreen=-1, gap=0;
+    for(let row=0;row<sourceH;row++){
+      const i=(row*sourceW+x)*4;
+      if(isGrass(i)){ lastGreen=row; gap=0; }
+      else if(++gap===2) break;
+    }
+    for(let row=lastGreen+1;row<sourceH;row++) data[(row*sourceW+x)*4+3]=0;
+  }
+  cropCtx.putImageData(pixels,0,0);
+
+  // The reference has a roughly 20-game-pixel-deep cap. Mirror neighboring
+  // tiles to join the edges seamlessly, without rescaling the soil below.
+  const tileW=224, tileH=20;
+  const tile=document.createElement('canvas');
+  tile.width=tileW*2; tile.height=tileH;
+  const tileCtx=tile.getContext('2d');
+  tileCtx.imageSmoothingEnabled=false;
+  tileCtx.drawImage(crop,0,0,tileW,tileH);
+  tileCtx.translate(tileW*2,0);
+  tileCtx.scale(-1,1);
+  tileCtx.drawImage(crop,0,0,tileW,tileH);
+  gardenGrassTile=tile;
+  return tile;
+}
 function drawGardenGrassEdge(left,right,y,scroll){
-  const x0=Math.floor(left), x1=Math.ceil(right), sx=x0-scroll, width=x1-x0;
+  const x0=Math.floor(left), x1=Math.ceil(right), top=y-3;
+  const tile=getGardenGrassTile();
   ctx.save();
-  // Grass is drawn directly over the original soil tile. There is no
-  // continuous green cap: every blade narrows to a visible pointed tip.
-  ctx.beginPath(); ctx.rect(sx,y-4,width,23); ctx.clip();
-
-  // Main row of overlapping, downward-pointing pixel blades.
-  for(let wx=Math.floor((x0-5)/11)*11+5;wx<x1;wx+=11){
-    const n=Math.abs(Math.imul(Math.floor(wx/11)+113,1664525));
-    const x=wx-scroll;
-    const w=10+(n%6), h=11+((n>>>4)%7);
-    // Dark outline and lower-right shadow define the triangular silhouette.
-    for(let row=0;row<h;row+=2){
-      const inset=Math.floor(row*0.46);
-      const rw=Math.max(1,w-inset*2);
-      ctx.fillStyle='#145b09';
-      ctx.fillRect(x+inset,y-2+row,rw,2);
+  ctx.beginPath(); ctx.rect(x0-scroll,top,x1-x0,20); ctx.clip();
+  if(tile){
+    // Anchor the artwork in world space so it stays fixed while scrolling.
+    for(let wx=Math.floor(x0/tile.width)*tile.width;wx<x1;wx+=tile.width){
+      ctx.drawImage(tile,wx-scroll,top);
     }
-    // Deep green body, inset from the outline.
-    for(let row=0;row<h-2;row+=2){
-      const inset=1+Math.floor(row*0.43);
-      const rw=Math.max(1,w-2-inset*2);
-      ctx.fillStyle=(n%3===0)?'#23880b':'#2b9d0d';
-      ctx.fillRect(x+inset+1,y-2+row,rw,2);
-    }
-    // Bright upper-left face; it follows the blade taper rather than forming a bar.
-    for(let row=0;row<Math.floor(h*0.58);row+=2){
-      const inset=2+Math.floor(row*0.40);
-      const rw=Math.max(1,Math.floor(w*0.58)-inset);
-      ctx.fillStyle=row<4?'#83e51d':'#50c914';
-      ctx.fillRect(x+inset,y-2+row,rw,2);
-    }
-    // Tiny highlight pixels near the broad root of each blade.
-    ctx.fillStyle='#b5f34a';
-    ctx.fillRect(x+2,y-2,Math.max(1,Math.floor(w*0.28)),1);
-  }
-
-  // A staggered second layer creates smaller, sharper points between blades.
-  for(let wx=Math.floor((x0-2)/17)*17+2;wx<x1;wx+=17){
-    const n=Math.abs(Math.imul(Math.floor(wx/17)+41,1103515245));
-    const x=wx-scroll, w=6+(n%4), h=8+((n>>>5)%5);
-    for(let row=0;row<h;row+=2){
-      const inset=Math.floor(row*0.48);
-      ctx.fillStyle='#17680a';
-      ctx.fillRect(x+inset,y+1+row,Math.max(1,w-inset*2),2);
-    }
-    for(let row=0;row<h-2;row+=2){
-      const inset=1+Math.floor(row*0.45);
-      ctx.fillStyle='#3caf10';
-      ctx.fillRect(x+inset,y+1+row,Math.max(1,w-2-inset*2),2);
-    }
-    ctx.fillStyle='#8eea27';
-    ctx.fillRect(x+1,y+1,Math.max(2,w-3),2);
-  }
-
-  // Sparse lime flecks add texture without creating a flat green surface.
-  for(let wx=Math.floor(x0/13)*13;wx<x1;wx+=13){
-    const n=Math.abs(Math.imul(Math.floor(wx/13)+29,1103515245));
-    const x=wx-scroll;
-    if(n%3===0){ctx.fillStyle='#c4fa55';ctx.fillRect(x+2,y-3,2,1);}
-    if(n%4===1){ctx.fillStyle='#68d91a';ctx.fillRect(x+5,y-2,2,1);}
+  }else{
+    // Keep the collision edge visible while the original artwork loads.
+    ctx.fillStyle='#339e0d'; ctx.fillRect(x0-scroll,top,x1-x0,7);
+    ctx.fillStyle='#8bea20'; ctx.fillRect(x0-scroll,top,x1-x0,4);
   }
   ctx.restore();
 }
