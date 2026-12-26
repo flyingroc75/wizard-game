@@ -1110,7 +1110,7 @@ function updateShots(dt){
     // ground / solids
     if(!dead){ var sol2 = activeSolids(); for(j=0;j<sol2.length;j++){ var b2=sol2[j];
       // Rock projectiles ignore raised slabs/ledges; the floor impact is handled above.
-      if(p.kind==='rock' && (b2.oneWay || b2.y < level.floorY)) continue;
+      if(p.kind==='rock' && b2.oneWay) continue;
       if(p.x>b2.x && p.x<b2.x+b2.w && p.y>b2.y && p.y<b2.y+b2.h){ dead=true; burst(p.x,p.y,'#ffb0a0',4,50,0.25,2); break; } } }
     // player
     if(!dead && !player.dead){
