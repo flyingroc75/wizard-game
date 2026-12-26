@@ -1860,34 +1860,47 @@ function drawPlayer(){
 }
 
 function drawStoneMonkey(cx,bottom,dir,flash,hop,throwing){
-  ctx.save();
-  ctx.translate(Math.round(cx),Math.round(bottom));
-  ctx.scale(dir<0?-0.75:0.75,0.5);
-  if(flash) ctx.filter='brightness(0) invert(1)';
-  // Tail, built from chunky stone pixels.
-  R(7,-18,5,5,'#424956'); R(11,-23,5,5,'#59616b'); R(14,-28,5,5,'#424956');
-  R(11,-32,5,4,'#59616b'); R(7,-31,5,4,'#424956');
-  // Feet and compact, heavy torso.
-  R(-10,-5,9,5,'#424956'); R(-9,-9,7,5,'#858b91');
-  R(3,-5,9,5,'#424956'); R(4,-9,7,5,'#858b91');
-  R(-8,-21,18,15,'#59616b'); R(-6,-25,14,8,'#858b91');
-  R(-5,-19,5,7,'#aeb2b2'); R(3,-16,5,7,'#424956');
-  // Moss patches on shoulders and waist.
-  R(-9,-25,6,4,'#668b42'); R(5,-22,7,5,'#73994a');
-  R(-4,-10,8,3,'#52783c');
-  // Head, brow and glowing eyes.
-  R(-7,-34,15,11,'#424956'); R(-5,-37,11,7,'#858b91');
-  R(-7,-31,4,4,'#aeb2b2'); R(5,-31,4,4,'#aeb2b2');
-  R(-4,-32,3,2,'#ff493d'); R(3,-32,3,2,'#ff493d');
-  R(-2,-27,5,2,'#343944');
-  // Arm raised to lob a rock.
-  R(-13,-24,6,10,'#424956'); R(-15,-29,7,7,'#858b91');
-  R(-13,-31,5,4,'#aeb2b2');
-  if(throwing){ R(-17,-34,6,5,'#59616b'); R(-19,-37,5,5,'#858b91'); }
-  // Small moss highlights.
-  R(-4,-38,5,2,'#8eaa54'); R(6,-23,3,2,'#9ab95b');
-  ctx.restore();
-}
+   ctx.save();
+   ctx.translate(Math.round(cx),Math.round(bottom));
+   ctx.scale(dir<0?-0.75:0.75,0.5);
+   ctx.translate(0,Math.round(-hop*3));
+   if(flash) ctx.filter='brightness(0) invert(1)';
+   // Curled segmented tail.
+   R(10,-17,6,6,'#242735'); R(14,-23,6,6,'#343747');
+   R(18,-29,6,6,'#242735'); R(17,-35,6,6,'#343747');
+   R(12,-39,6,6,'#242735'); R(8,-36,6,5,'#343747'); R(12,-34,3,3,'#85858a');
+   // Rear leg and broad stone feet.
+   R(-8,-13,9,10,'#242735'); R(-7,-12,7,7,'#777b82');
+   R(-12,-5,12,6,'#242735'); R(-10,-7,10,5,'#a1a1a3');
+   R(5,-12,9,9,'#242735'); R(6,-11,7,6,'#777b82');
+   R(2,-5,13,6,'#242735'); R(4,-7,10,5,'#a1a1a3');
+   // Hunched torso built from separate chunky stone plates.
+   R(-11,-29,24,20,'#242735'); R(-9,-28,20,17,'#686d77');
+   R(-7,-31,15,8,'#9b9da0'); R(-10,-24,8,9,'#b4b0ae');
+   R(2,-23,9,9,'#444957'); R(-2,-16,12,5,'#343947');
+   // Moss patches on shoulder, back and waist.
+   R(-11,-32,8,6,'#334d2c'); R(-9,-34,7,5,'#83a84a');
+   R(-5,-33,5,4,'#a0bd58'); R(7,-28,8,7,'#334d2c');
+   R(8,-30,7,5,'#83a84a'); R(10,-27,5,4,'#a0bd58');
+   R(-2,-16,12,4,'#334d2c'); R(1,-17,8,3,'#779846');
+   // Angular stone head, brow, cheeks and glowing red eyes.
+   R(-8,-43,17,14,'#242735'); R(-6,-44,13,12,'#777b82');
+   R(-8,-39,5,6,'#b2ada9'); R(4,-39,5,6,'#555b67');
+   R(-7,-45,8,4,'#343947'); R(1,-46,7,4,'#343947');
+   R(-5,-40,4,3,'#ff493d'); R(3,-40,4,3,'#ff493d');
+   R(-4,-40,2,2,'#ffd18b'); R(4,-40,2,2,'#ffd18b');
+   R(-2,-34,7,3,'#242735'); R(0,-33,4,2,'#d3c5b8');
+   // Forward arm, oversized stone fist and raised throwing arm.
+   R(-15,-29,8,11,'#242735'); R(-17,-34,9,9,'#343947');
+   R(-16,-35,7,7,'#99999b'); R(-18,-33,4,4,'#c1b9b3');
+   R(8,-29,7,9,'#242735'); R(10,-32,7,7,'#686d77');
+   R(11,-34,5,5,'#a5a3a2');
+   if(throwing){ R(-21,-39,7,6,'#242735'); R(-22,-43,7,6,'#8f9094'); }
+   // Faceted stone highlights.
+   R(-6,-28,4,3,'#c0b8b2'); R(5,-25,4,3,'#92949a');
+   R(-3,-11,3,3,'#b8b1aa'); R(9,-8,3,2,'#c5bdb6');
+   ctx.restore();
+ }
 
 function drawEnemies(){
   level.enemies.forEach(function(e){
