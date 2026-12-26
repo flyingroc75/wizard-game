@@ -2328,7 +2328,8 @@ function frame(ts){
     updateEnemies(dt); updateShots(dt); updateParts(dt);
     // portal
     if(level.portal && overlap(player, level.portal)){
-      state='clear'; stateAdvance=false; SFX.clear();
+      if(stageNum===1){ startStage(2); }
+      else { state='clear'; stateAdvance=false; SFX.clear(); }
     }
     drawWorld();
   }
