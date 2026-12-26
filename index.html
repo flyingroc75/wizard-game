@@ -1057,10 +1057,10 @@ function updateShots(dt){
   for(i=shots.length-1;i>=0;i--){
     var s = shots[i], previousX=s.x; s.x += s.vx*dt; s.life -= dt;
     var kill = s.life<=0;
-    // Magic missiles pass through one-way stone slab platforms in every stage.
-    // Keep collision with solid walls and full ground blocks.
+    // Magic missiles pass through raised stone slabs and ledges in every stage.
+    // They still stop on the main ground and solid lower terrain.
     if(!kill){ var sol = activeSolids(); for(j=0;j<sol.length;j++){ var b=sol[j];
-      if(b.oneWay) continue;
+      if(b.oneWay || b.y < level.floorY-20) continue;
       if(s.x>b.x && s.x<b.x+b.w && s.y>b.y && s.y<b.y+b.h){ kill=true; burst(s.x,s.y,'#cdb2ff',3,40,0.2,1); break; } } }
     // boss
     if(!kill && bossActive && boss && !boss.dead){
@@ -1090,10 +1090,12 @@ function updateShots(dt){
   for(i=eshots.length-1;i>=0;i--){
     var p = eshots[i];
     p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt;
-    var dead = p.y > VH+20;
-    if(p.kind==='rock' && p.y+p.r>=238 && p.vy>0){
+    var dead = p.y > (level.worldH||VH)+20;
+    // Stone Monkey rocks pass through raised stone slabs and ledges in every stage,
+    // but still land when they reach the main ground surface.
+    if(p.kind==='rock' && p.y+p.r>=level.floorY && p.vy>0){
       dead=true;
-      burst(p.x,230,'#dcad81',12,84,.36,3,240);
+      burst(p.x,level.floorY-8,'#dcad81',12,84,.36,3,240);
       tone(105,40,.16,'triangle',.14);
     }
     if(p.kind==='roller' && (p.x<level.gateX+16 || p.x>level.worldW-16)) dead=true;
@@ -1107,7 +1109,8 @@ function updateShots(dt){
     }
     // ground / solids
     if(!dead){ var sol2 = activeSolids(); for(j=0;j<sol2.length;j++){ var b2=sol2[j];
-      if(b2.oneWay && p.kind==='rock') continue;
+      // Rock projectiles ignore raised slabs/ledges; the floor impact is handled above.
+      if(p.kind==='rock' && (b2.oneWay || b2.y < level.floorY-20)) continue;
       if(p.x>b2.x && p.x<b2.x+b2.w && p.y>b2.y && p.y<b2.y+b2.h){ dead=true; burst(p.x,p.y,'#ffb0a0',4,50,0.25,2); break; } } }
     // player
     if(!dead && !player.dead){
