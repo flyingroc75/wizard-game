@@ -2345,6 +2345,7 @@ function frame(ts){
     // portal
     if(level.portal && overlap(player, level.portal)){
       if(stageNum===1){ startStage(2); }
+      else if(stageNum===2){ startStage(3); }
       else { state='clear'; stateAdvance=false; SFX.clear(); }
     }
     drawWorld();
