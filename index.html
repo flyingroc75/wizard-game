@@ -1060,7 +1060,7 @@ function updateShots(dt){
     // Magic missiles pass through raised stone slabs and ledges in every stage.
     // They still stop on the main ground and solid lower terrain.
     if(!kill){ var sol = activeSolids(); for(j=0;j<sol.length;j++){ var b=sol[j];
-      if(b.oneWay || b.y < level.floorY) continue;
+      if(b.oneWay) continue;
       if(s.x>b.x && s.x<b.x+b.w && s.y>b.y && s.y<b.y+b.h){ kill=true; burst(s.x,s.y,'#cdb2ff',3,40,0.2,1); break; } } }
     // boss
     if(!kill && bossActive && boss && !boss.dead){
