@@ -417,7 +417,10 @@ var lastDirection=1;
 function press(code){
   if(code==='ArrowLeft'||code==='KeyA') lastDirection=-1;
   if(code==='ArrowRight'||code==='KeyD') lastDirection=1;
- if(!pressed[code]){ pressed[code]=true; anyKey(); } keys[code]=true; }
+  // A held key is not a new press, even if a duplicate keydown arrives.
+  if(!keys[code] && !pressed[code]){ pressed[code]=true; anyKey(); }
+  keys[code]=true;
+}
 window.addEventListener('keydown', function(e){
   var c = e.code;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(c)>=0) e.preventDefault();
@@ -490,6 +493,7 @@ function resetPads(){
   held.clear();
   syncPads();
   delete pressed.TouchJump;
+  delete pressed.TouchShoot;
 }
 function suspendInput(){
   keys={}; pressed={}; resetPads();
@@ -502,10 +506,14 @@ landscapePad.addEventListener?.('change',resetPads);
 document.addEventListener('fullscreenchange',resetPads);
 document.addEventListener('webkitfullscreenchange',resetPads);
 function beginPad(id,name,point){
-  if(name==='stick' && Array.from(held.values()).includes('stick')) return;
+  if(held.has(id)) return;
+  const active=Array.from(held.values());
+  if(name==='stick' && active.includes('stick')) return;
   held.set(id,name);
   if(name==='stick') slidePad(id,point);
   if(name==='jump') pressed.TouchJump=true;
+  // Trigger a cast only on the transition from released to pressed.
+  if(name==='shoot' && !active.includes('shoot')) pressed.TouchShoot=true;
   syncPads(); ac(); anyKey();
 }
 function slidePad(id,point){
@@ -603,7 +611,8 @@ function inp(){
     right: keys['ArrowRight']||keys['KeyD']||touch.right,
     down:  keys['ArrowDown']||keys['KeyS']||touch.down,
     jump:  keys['Space']||keys['KeyW']||keys['ArrowUp']||touch.jump,
-    shoot: keys['KeyJ']||keys['KeyX']||keys['KeyF']||touch.shoot,
+    // Snapshot the edge before updatePlayer consumes pressed for the frame.
+    shoot: !!(pressed['KeyJ']||pressed['KeyX']||pressed['KeyF']||pressed.TouchShoot),
     shield:keys['KeyK']||keys['KeyL']||keys['ShiftLeft']||keys['ShiftRight']||touch.shield
   };
 }
@@ -634,7 +643,7 @@ var stageTime = 0;
 
 function newPlayer(x,y){
   return { x:x, y:y, w:14, h:25, vx:0, vy:0, face:1, hp:6, maxhp:6, mana:100,
-           onGround:false, coyote:0, jumpHold:0, shootCd:0, invuln:0, shieldUp:false,
+           onGround:false, coyote:0, jumpHold:0, shootCd:0, shootAnimT:0, invuln:0, shieldUp:false,
            animT:0, hurtT:0, lastSafe:{x:x,y:y}, dead:false };
 }
 
@@ -985,6 +994,7 @@ function updatePlayer(dt){
   var I = inp();
   player.animT += dt;
   player.shootCd = Math.max(0, player.shootCd-dt);
+  player.shootAnimT = Math.max(0, player.shootAnimT-dt);
   player.invuln = Math.max(0, player.invuln-dt);
   player.hurtT = Math.max(0, player.hurtT-dt);
   player.coyote = player.onGround ? 0.1 : Math.max(0, player.coyote-dt);
@@ -1029,12 +1039,15 @@ function updatePlayer(dt){
   moveBody(player, dt, activeSolids());
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
 
-  // shooting — always from the wand tip in his RIGHT (leading) hand
+  // One shot per new fire press; never repeat a held or blocked input.
+  // Always cast from the wand tip in his RIGHT (leading) hand.
   if(I.shoot && player.shootCd<=0 && !player.shieldUp){
     if(shots.length < 3){
       shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
                    vx: player.face*265, vy:0, r:3, life:1.4 });
-      player.shootCd = 0.24; SFX.shoot();
+      player.shootCd = 0.24;
+      player.shootAnimT = 0.12; // only an actual cast starts the pose
+      SFX.shoot();
       burst(player.x + player.w/2 + player.face*17, player.y+8, '#cdb2ff', 3, 40, 0.15, 1);
     } else player.shootCd = 0.08;
   }
@@ -1894,7 +1907,10 @@ function drawPlayer(){
   if(player.onGround){ ctx.fillStyle='rgba(6,5,18,0.35)'; ctx.beginPath(); ctx.ellipse(wx+7, wy+26, 11, 3, 0, 0, Math.PI*2); ctx.fill(); }
   var moving = Math.abs(player.vx)>1;
   drawWizard(wx, wy, { face:player.face, runPhase: moving && player.onGround, airborne: !player.onGround,
-    shooting: inp().shoot && !player.shieldUp, shieldUp: player.shieldUp, invuln: player.invuln>0.4, hurt: player.hurtT>0 });
+    // Running and jumping keep their movement sprites; the actual shot
+    // and wand burst still occur. Standing casts use a short animation.
+    shooting: player.shootAnimT>0 && player.onGround && !moving && !player.shieldUp,
+    shieldUp: player.shieldUp, invuln: player.invuln>0.4, hurt: player.hurtT>0 });
   if(player.hurtT>0){ ctx.fillStyle='rgba(255,60,60,0.18)'; ctx.fillRect(wx-2, wy-2, player.w+6, player.h+4); }
 }
 
