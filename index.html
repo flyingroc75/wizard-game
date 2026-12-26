@@ -790,11 +790,12 @@ function buildStage(n){
 }
 
 function startStage(n, keepState){
+  var carriedHp = (player && (state==='play' || state==='get' || state==='clear')) ? player.hp : null;
   resetPads();
   stageNum = n;
   level = buildStage(n);
   player = newPlayer(level.start.x, level.start.y);
-  if(n===4) player.hp = player.maxhp;
+  if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
   cam.x = 0; cam.y = 0; shake=0;
   state = 'intro'; stateAdvance=false;
 }
