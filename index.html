@@ -951,7 +951,15 @@ function updateBoss(dt){
     }
     if(boss.t<=0){ boss.state='exposed'; boss.t=1.0; }
   } else if(boss.state==='exposed'){
-    if(boss.t<=0){ boss.state='guard'; boss.t=2.0/speedUp; }
+    if(boss.t<=0){
+      boss.state='guard'; boss.t=2.0/speedUp;
+      // Fire a quick counter-rock from the core as the shield comes back up.
+      const core=bossCoreCenter(), grav=510, flight=clamp(Math.abs(pcx-core.x)/210,.85,1.35);
+      const targetY=player.y+player.h/2;
+      boss.face=pcx<core.x?-1:1;
+      eshots.push({x:core.x,y:core.y,vx:(pcx-core.x)/flight,vy:(targetY-core.y)/flight-grav*flight/2,r:12,kind:'rock',grav});
+      tone(310,74,.29,'sawtooth',.055);
+    }
   } else if(boss.state==='stagger'){
     if(boss.t<=0){ boss.state='guard'; boss.t=1.6/speedUp; }
   }
