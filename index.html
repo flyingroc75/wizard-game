@@ -949,7 +949,7 @@ function updateBoss(dt){
       burst(fx, boss.y+boss.h-2, '#b9bec9', 14, 110, 0.5, 3, 200);
       eshots.push({ x:fx, y:226, vx:boss.face*95, vy:0, r:5, kind:'wave', grav:0 });
     }
-    if(boss.t<=0){ boss.state='exposed'; boss.t=1.7; }
+    if(boss.t<=0){ boss.state='exposed'; boss.t=1.0; }
   } else if(boss.state==='exposed'){
     if(boss.t<=0){ boss.state='guard'; boss.t=2.0/speedUp; }
   } else if(boss.state==='stagger'){
