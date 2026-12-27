@@ -2208,7 +2208,7 @@ function drawHUD(){
   }
   ctx.restore();
   // Show the player's world-space X and Y pixel positions in Verdant Garden and Twilight Ruins.
-  if(level && (level.theme==='garden' || stageNum===2)){
+  if(level && (level.theme==='garden' || stageNum===3)){
     const worldX=Math.max(0,Math.floor(player.x+player.w/2));
     const worldY=Math.max(0,Math.floor(player.y+player.h/2));
     R(VW-112,6,106,29,'#100d26dc');
