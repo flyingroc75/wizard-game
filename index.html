@@ -789,6 +789,7 @@ function buildStage(n){
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
   L.traps.forEach(function(t){ t.t = t.phase; });
   L.gates.forEach(function(g){ g.open=false; });
+  if(n===2) pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true});
   return L;
 }
 
@@ -1292,7 +1293,7 @@ function updateEnemies(dt){
   for(var i=pickups.length-1;i>=0;i--){
     var pk = pickups[i];
     var prevPickupY = pk.y;
-    pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt;
+    if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     if(level.theme==='garden'){
       // Land drops on the upper face of the first garden floor surface crossed.
       var pickupW = pk.kind==='heart'?16:8;
@@ -1316,7 +1317,7 @@ function updateEnemies(dt){
       if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
       else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
       SFX.pickup(); pickups.splice(i,1);
-    } else if(pk.t>14) pickups.splice(i,1);
+    } else if(!pk.persistent && pk.t>14) pickups.splice(i,1);
   }
 }
 
