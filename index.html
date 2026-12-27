@@ -2399,6 +2399,9 @@ function frame(ts){
   stateAdvance = false;
 }
 level = buildStage(1); player = newPlayer(40,200);
+// Direct stage launch for playtesting: append ?stage=2 to open Twilight Ruins.
+var launchStage = Number(new URLSearchParams(window.location.search).get('stage'));
+if (launchStage >= 1 && launchStage <= 4) startStage(launchStage);
 requestAnimationFrame(frame);
 
 /* ---------- sprite gallery ----------
