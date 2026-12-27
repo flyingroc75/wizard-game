@@ -670,7 +670,7 @@ function buildStage(n){
         // Adjacent stone-slab pair, with the upper pair raised 50px above the lower pair.
         ledge(1242,335,88), ledge(1330,335,88),
         ledge(1242,285,88), ledge(1330,230,88),
-        ledge(1550,172,88), ledge(1675,172,88), ledge(1800,172,88),
+        ledge(1550,172,88), ledge(1675,142,88), ledge(1800,172,88),
         ledge(2040,335,88), ledge(2165,335,88), ledge(2290,335,88),
         ledge(2500,335,88), ledge(2625,335,88), ledge(2750,335,88),
         S(-16,0,16,405), S(2864,0,16,405)
@@ -789,7 +789,7 @@ function buildStage(n){
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
   L.traps.forEach(function(t){ t.t = t.phase; });
   L.gates.forEach(function(g){ g.open=false; });
-  if(n===2) pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true});
+  if(n===2){ pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:1712,y:128,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
   return L;
 }
 
