@@ -1049,7 +1049,7 @@ function updatePlayer(dt){
   if(I.shoot && player.shootCd<=0 && !player.shieldUp){
     if(shots.length < 3){
       shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
-                   vx: player.face*265, vy:0, r:3, life:1.4 });
+                   vx: player.face*265, vy:0, r:5, life:1.4 });
       player.shootCd = 0.24;
       player.shootAnimT = 0.12; // only an actual cast starts the pose
       SFX.shoot();
