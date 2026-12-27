@@ -1260,8 +1260,13 @@ function updateEnemies(dt){
         if(e.stateT>2.6){ e.state='patrol'; e.stateT=0; }
       }
     }
+    // Touch damage uses the full Stone Monkey sprite bounds (42x36),
+    // bottom-aligned so the hitbox reaches from its feet to the top of its head.
+    var enemyTouchBox = e.type==='stoneMonkey'
+      ? {x:e.x+(e.w-42)/2, y:e.y+e.h-36, w:42, h:36}
+      : e;
     // touch damage
-    if(!e.dead && overlap(player, e) && !player.dead){
+    if(!e.dead && overlap(player, enemyTouchBox) && !player.dead){
       if(e.type==='charger' && e.state==='stunned'){ /* safe */ }
       else hurtPlayer(1, ecx);
     }
