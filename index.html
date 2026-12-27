@@ -962,7 +962,16 @@ function updateBoss(dt){
       tone(310,74,.29,'sawtooth',.055);
     }
   } else if(boss.state==='stagger'){
-    if(boss.t<=0){ boss.state='guard'; boss.t=1.6/speedUp; }
+    if(boss.t<=0){
+      boss.state='guard'; boss.t=1.6/speedUp;
+      // On recovering from a stun, fire a five-rock small-projectile volley.
+      const core=bossCoreCenter(), dx=clamp(pcx-core.x,-150,150), flight=clamp(Math.abs(dx)/180,0.65,0.82), grav=760;
+      const targetY=player.y+player.h*0.48;
+      [-80,-40,0,40,80].forEach(function(offset){
+        eshots.push({x:core.x,y:core.y,vx:dx/flight,vy:(targetY+offset-core.y)/flight-grav*flight/2,r:6,kind:'rock',grav:grav});
+      });
+      warningSound(); tone(310,74,.22,'sawtooth',.05);
+    }
   }
   // contact damage
   if(overlap(player, boss) && !player.dead) hurtPlayer(1, cx);
