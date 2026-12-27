@@ -783,7 +783,7 @@ function buildStage(n){
     if(e.type==='stoneMonkey'){ e.homeX=e.x; e.attackT=1.2; e.jumpPhase=Math.random()*Math.PI*2; }
     e.hp = e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='wisp'?2:3));
     e.maxhp = e.hp;
-    e.vx=0; e.vy=0; e.dir = (e.x<400)?1:-1; e.t = Math.random()*2;
+    e.vx=0; e.vy=0; e.dir = (n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1); e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
