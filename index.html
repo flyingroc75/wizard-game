@@ -958,6 +958,10 @@ function updateBoss(dt){
       const targetY=player.y+player.h/2;
       boss.face=pcx<core.x?-1:1;
       eshots.push({x:core.x,y:core.y,vx:(pcx-core.x)/flight,vy:(targetY-core.y)/flight-grav*flight/2,r:12,kind:'rock',grav});
+      // Add a second, standard lob from the golem's throwing position.
+      const throwX=cx+boss.face*34, throwY=boss.y-34;
+      const throwFlight=clamp(Math.abs(boss.aim-throwX)/210,.85,1.35);
+      eshots.push({x:throwX,y:throwY,vx:(boss.aim-throwX)/throwFlight,vy:(226-throwY)/throwFlight-grav*throwFlight/2,r:12,kind:'rock',grav});
       tone(310,74,.29,'sawtooth',.055);
     }
   } else if(boss.state==='stagger'){
