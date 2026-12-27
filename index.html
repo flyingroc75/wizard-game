@@ -910,6 +910,17 @@ function updateBoss(dt){
   var cx = boss.x + boss.w/2, pcx = player.x + player.w/2;
   boss.face = pcx < cx ? -1 : 1;
   var speedUp = boss.hp <= 12 ? 1.3 : 1;
+  // Delay the core counter-rock slightly so it follows the shield closing.
+  if(boss.coreShotDelay>0){
+    boss.coreShotDelay-=dt;
+    if(boss.coreShotDelay<=0){
+      const core=bossCoreCenter(), grav=510, flight=clamp(Math.abs(pcx-core.x)/210,.85,1.35);
+      const targetY=player.y+player.h/2;
+      boss.face=pcx<core.x?-1:1;
+      eshots.push({x:core.x,y:core.y,vx:(pcx-core.x)/flight,vy:(targetY-core.y)/flight-grav*flight/2,r:12,kind:'rock',grav});
+      tone(310,74,.29,'sawtooth',.055);
+    }
+  }
   if(boss.state==='guard'){
     // advance slowly toward the player, shield (right arm) raised toward them
     var dir = Math.sign(pcx-cx);
@@ -954,12 +965,7 @@ function updateBoss(dt){
   } else if(boss.state==='exposed'){
     if(boss.t<=0){
       boss.state='guard'; boss.t=2.0/speedUp;
-      // Fire a quick counter-rock from the core as the shield comes back up.
-      const core=bossCoreCenter(), grav=510, flight=clamp(Math.abs(pcx-core.x)/210,.85,1.35);
-      const targetY=player.y+player.h/2;
-      boss.face=pcx<core.x?-1:1;
-      eshots.push({x:core.x,y:core.y,vx:(pcx-core.x)/flight,vy:(targetY-core.y)/flight-grav*flight/2,r:12,kind:'rock',grav});
-      tone(310,74,.29,'sawtooth',.055);
+      boss.coreShotDelay=0.2;
     }
   } else if(boss.state==='stagger'){
     if(boss.t<=0){
