@@ -284,6 +284,21 @@
         transform:translateY(2px); background:#8c7cbd; box-shadow:0 1px 0 #101329;
       }
       #tMenu:disabled { opacity:.4; cursor:default; }
+      @media (orientation:landscape) {
+        html.touched #tMenu {
+          width:clamp(70px,11vw,90px); height:38px; gap:0;
+          border:2px solid currentColor; border-radius:999px;
+          background:#09142c85; color:#e4f4ff; opacity:.76;
+          box-shadow:0 2px 3px #05081688,inset 0 0 0 3px #10142666;
+          text-shadow:0 1px 3px #080817;
+        }
+        html.touched #tMenu::before { display:none; }
+        html.touched #tMenu small { font:bold 11px/1 system-ui; letter-spacing:.5px; }
+        html.touched #tMenu:active,html.touched #tMenu[aria-expanded="true"] {
+          opacity:1; background:#493583ad;
+        }
+        html.touched #tMenu:disabled { opacity:.4; }
+      }
       @media (orientation:portrait) {
         html.touched #tMenu {
           top:24px; bottom:auto; padding:0; border:0; background:transparent;
