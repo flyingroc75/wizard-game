@@ -261,6 +261,46 @@
           .touched #tStick {bottom:calc(48% - var(--size)/2)}
         }
       }
+      /* Paused spell scroll, over the game display rather than the controls. */
+      #btnMenu:disabled { opacity:.4; cursor:default; }
+      .touched #btnMenu::before { content:"☰"; }
+      .spell-overlay[hidden] { display:none !important; }
+      .spell-overlay {
+        position:absolute; inset:0; z-index:4; display:grid; place-items:center;
+        padding:8px; background:#090c1bd9; touch-action:manipulation;
+      }
+      .spell-scroll {
+        position:relative; width:max-content; max-width:calc(100% - 12px); max-height:100%;
+        padding:clamp(10px,2vw,22px) clamp(14px,3vw,30px);
+        background:
+          repeating-linear-gradient(0deg,#6d3c1910 0 1px,transparent 1px 5px),
+          radial-gradient(ellipse at center,#fff1c8 0,#eed9a2 65%,#bb874a 100%);
+        border:3px solid #a66535; border-block-width:8px; border-radius:12px 12px 10px 10px;
+        box-shadow:0 0 0 2px #39201c,0 8px 24px #000a,inset 0 0 12px #92562e78;
+      }
+      #attackList { display:flex; justify-content:center; align-items:center; gap:clamp(7px,2vw,15px); }
+      .attack-option {
+        display:grid; place-items:center; width:clamp(56px,15vw,84px); aspect-ratio:1;
+        background:#fff1c680; border:2px solid #b28752; border-radius:5px; padding:8px;
+        color:#197c86; cursor:pointer; touch-action:manipulation;
+      }
+      .attack-option[aria-pressed="true"] {
+        background:#ffe8b1; border-color:#785032;
+        box-shadow:0 0 0 2px #c18b45,inset 0 0 0 1px #a96a38;
+      }
+      .attack-option img,.attack-option svg {
+        width:100%; height:100%; object-fit:contain; image-rendering:pixelated; pointer-events:none;
+      }
+      .attack-option:disabled {
+        filter:grayscale(1); opacity:.44; cursor:default; box-shadow:none;
+      }
+      .attack-option:focus-visible { outline:2px solid #6c3c97; outline-offset:3px; }
+      @media (orientation:portrait) {
+        html.touched .spell-overlay { bottom:auto; aspect-ratio:16/9; overflow:hidden; border-radius:4px; }
+      }
+      @media (max-width:600px), (max-height:450px) {
+        .spell-scroll { padding:10px 14px; border-block-width:5px; }
+      }
     </style>
   </head>
   <body>
@@ -270,14 +310,19 @@
         <div class="tools">
           <button id="btnSound" type="button">SOUND: ON</button>
 
-          <button id="btnPause" type="button">PAUSE / P</button>
+          <button id="btnMenu" type="button" aria-label="Spell menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="spellOverlay" disabled>MENU / P</button>
           <button id="btnFull" type="button" hidden>FULLSCREEN</button>
           <span id="installHint" role="status" hidden>For fullscreen in Safari, tap Share → Add to Home Screen → Open as Web App.</span>
           <button id="btnRestart" type="button">RESTART STAGE</button>
         </div>
       </div>
       <div class="screen">
-        <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, Down and Space to drop through ledges, J to cast, K to shield, P to pause."></canvas>
+        <canvas id="game" width="480" height="270" tabindex="0" aria-label="Wizard C game. Enter to start, arrows to move, Space to jump, Down and Space to drop through ledges, J to cast, K to shield, P or M to open the spell menu."></canvas>
+        <div class="spell-overlay" id="spellOverlay" role="dialog" aria-modal="true" aria-label="Spells" hidden>
+          <section class="spell-scroll">
+            <div id="attackList" role="group" aria-label="Spells"></div>
+          </section>
+        </div>
         <div class="touch" id="touchPad">
           <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><b class="down-mark" aria-hidden="true">▼</b><span></span></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
@@ -286,7 +331,7 @@
         </div>
       </div>
       <div class="hint">
-        <b>← → / A D</b> MOVE &nbsp;·&nbsp; <b>SPACE / W</b> JUMP &nbsp;·&nbsp; <b>↓ / S + JUMP</b> DROP &nbsp;·&nbsp; <b>J / X</b> MAGIC MISSILE &nbsp;·&nbsp; <b>HOLD K / L</b> SHIELD (STAGE 2) &nbsp;·&nbsp; <b>ENTER</b> CONFIRM &nbsp;·&nbsp; <b>P</b> PAUSE
+        <b>← → / A D</b> MOVE &nbsp;·&nbsp; <b>SPACE / W</b> JUMP &nbsp;·&nbsp; <b>↓ / S + JUMP</b> DROP &nbsp;·&nbsp; <b>J / X</b> CAST SPELL &nbsp;·&nbsp; <b>HOLD K / L</b> SHIELD (STAGE 2) &nbsp;·&nbsp; <b>ENTER</b> CONFIRM &nbsp;·&nbsp; <b>P / M</b> SPELL MENU
       </div>
 
       <div class="gallery-head">
@@ -430,6 +475,19 @@ function press(code){
 }
 window.addEventListener('keydown', function(e){
   var c = e.code;
+  if(state==='menu'){
+    if(c==='Escape'||c==='KeyP'||c==='KeyM'){
+      e.preventDefault(); if(!e.repeat) closeAttackMenu();
+    } else if(c==='Tab'){
+      const buttons=Array.from(spellOverlay.querySelectorAll('button:not(:disabled)'));
+      if(e.shiftKey && document.activeElement===buttons[0]) { e.preventDefault(); buttons.at(-1).focus(); }
+      else if(!e.shiftKey && document.activeElement===buttons.at(-1)) { e.preventDefault(); buttons[0].focus(); }
+    }
+    return;
+  }
+  if((c==='KeyP'||c==='KeyM') && (state==='play'||state==='pause')){
+    e.preventDefault(); if(!e.repeat) openAttackMenu(); return;
+  }
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(c)>=0) e.preventDefault();
   if(!e.repeat) press(c); else keys[c]=true;
   ac();
@@ -471,6 +529,7 @@ function showPads(){
 window.addEventListener('touchstart',showPads,{once:true,passive:true});
 window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showPads();});
 function guardGameGesture(event){
+  if(event.target.closest?.('#spellOverlay')) return;
   const playingTouch = Object.values(touch).some(Boolean);
   const surface = event.target.closest?.('#game, #touchPad');
   if(!(landscapePad.matches && document.documentElement.classList.contains('touched')) && !surface && !playingTouch) return;
@@ -519,6 +578,7 @@ landscapePad.addEventListener?.('change',resetPads);
 document.addEventListener('fullscreenchange',resetPads);
 document.addEventListener('webkitfullscreenchange',resetPads);
 function beginPad(id,name,point){
+  if(state==='menu') return;
   if(held.has(id)) return;
   const active=Array.from(held.values());
   if(name==='stick' && active.includes('stick')) return;
@@ -611,7 +671,74 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
   });
   sync();
 })();
-document.getElementById('btnPause').addEventListener('click',function(){if(state==='pause') ac(); if(state==='play'||state==='pause')state=state==='play'?'pause':'play';});
+// Register spells once; locked abilities stay visible but cannot be selected.
+const shieldSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="#62cbd0" stroke="#1d5664" stroke-width="1.7"/><path d="M12 5v13M7 8h10" stroke="#dcfff5" stroke-width="2" stroke-linecap="square"/></svg>';
+const doubleJumpSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M4 21l8-8 8 8" fill="none" stroke="#8561b1" stroke-width="3" stroke-linejoin="miter"/></svg>';
+const attacks = [
+  { id:'missile', name:'Magic Missile', icon:'assets/magic-missile-option1.png', unlocked:()=>true, cast:castMagicMissile },
+  { id:'shield', name:'Shield', symbol:shieldSymbol, unlocked:()=>shieldUnlocked },
+  { id:'doubleJump', name:'Double Jump', symbol:doubleJumpSymbol, unlocked:()=>false }
+];
+let selectedAttack = attacks[0].id;
+const menuButton=document.getElementById('btnMenu');
+const spellOverlay=document.getElementById('spellOverlay');
+const attackList=document.getElementById('attackList');
+function selectAttack(id){
+  const attack=attacks.find(a=>a.id===id);
+  if(!attack || !attack.unlocked()) return false;
+  selectedAttack=id;
+  const fireButton=controls.shoot;
+  if(id==='shield'){
+    fireButton.innerHTML='<svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small>';
+    fireButton.setAttribute('aria-label','Hold to cast shield');
+  }else{
+    fireButton.innerHTML='✦<small>SHOOT</small>';
+    fireButton.setAttribute('aria-label','Cast Magic Missile');
+  }
+  return true;
+}
+function unlockShield(){
+  shieldUnlocked=true;
+  selectAttack('shield');
+}
+function renderAttacks(){
+  attackList.replaceChildren();
+  for(const attack of attacks){
+    const button=document.createElement('button');
+    button.type='button'; button.className='attack-option';
+    button.dataset.attack=attack.id;
+    const unlocked=attack.unlocked();
+    button.disabled=!unlocked;
+    button.setAttribute('aria-label',attack.name+(unlocked?'':' (locked)'));
+    button.setAttribute('aria-pressed',String(unlocked && attack.id===selectedAttack));
+    if(attack.icon){
+      const icon=document.createElement('img'); icon.src=attack.icon; icon.alt='';
+      button.append(icon);
+    }else button.innerHTML=attack.symbol;
+    button.addEventListener('click',()=>{
+      if(selectAttack(attack.id)) closeAttackMenu();
+    });
+    attackList.append(button);
+  }
+}
+function clearMenuInput(){
+  keys={}; pressed={}; resetPads(); stateAdvance=false;
+}
+function openAttackMenu(){
+  if(state!=='play' && state!=='pause') return;
+  clearMenuInput();
+  state='menu'; renderAttacks();
+  spellOverlay.hidden=false; menuButton.setAttribute('aria-expanded','true');
+  spellOverlay.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+function closeAttackMenu(){
+  if(state!=='menu') return;
+  clearMenuInput();
+  spellOverlay.hidden=true; menuButton.setAttribute('aria-expanded','false');
+  state='play'; ac(); cv.focus({preventScroll:true});
+}
+menuButton.addEventListener('click',()=>state==='menu'?closeAttackMenu():openAttackMenu());
+spellOverlay.addEventListener('click',e=>{ if(e.target===spellOverlay) closeAttackMenu(); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.setAttribute('aria-pressed',String(soundOn)); this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
 document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause'){ ac(); startStage(stageNum, true); } });
 
@@ -625,8 +752,8 @@ function inp(){
     down:  keys['ArrowDown']||keys['KeyS']||touch.down,
     jump:  keys['Space']||keys['KeyW']||keys['ArrowUp']||touch.jump,
     // Snapshot the edge before updatePlayer consumes pressed for the frame.
-    shoot: !!(pressed['KeyJ']||pressed['KeyX']||pressed['KeyF']||pressed.TouchShoot),
-    shield:keys['KeyK']||keys['KeyL']||keys['ShiftLeft']||keys['ShiftRight']||touch.shield
+    shoot: selectedAttack==='missile' && !!(pressed['KeyJ']||pressed['KeyX']||pressed['KeyF']||pressed.TouchShoot),
+    shield:keys['KeyK']||keys['KeyL']||keys['ShiftLeft']||keys['ShiftRight']||touch.shield || (selectedAttack==='shield' && (keys['KeyJ']||keys['KeyX']||keys['KeyF']||touch.shoot))
   };
 }
 function jumpPressed(){
@@ -645,7 +772,7 @@ function txt(s,x,y,size,color,align){
 }
 
 /* ---------- game state ---------- */
-var state = 'title'; // title, intro, play, get, over, clear, pause
+var state = 'title'; // title, intro, play, get, over, clear, pause, menu
 var stageNum = 1;
 var shieldUnlocked = false;
 var cam = { x:0, y:0 };
@@ -1034,6 +1161,16 @@ function killBoss(){
 }
 
 /* ---------- updates ---------- */
+function castMagicMissile(){
+    if(shots.length < 3){
+      shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
+                   vx: player.face*265, vy:0, r:5, life:1.4 });
+      player.shootCd = 0.24;
+      player.shootAnimT = 0.12; // only an actual cast starts the pose
+      SFX.shoot();
+      burst(player.x + player.w/2 + player.face*17, player.y+8, '#cdb2ff', 3, 40, 0.15, 1);
+    } else player.shootCd = 0.08;
+}
 function updatePlayer(dt){
   var I = inp();
   player.animT += dt;
@@ -1086,14 +1223,7 @@ function updatePlayer(dt){
   // One shot per new fire press; never repeat a held or blocked input.
   // Always cast from the wand tip in his RIGHT (leading) hand.
   if(I.shoot && player.shootCd<=0 && !player.shieldUp){
-    if(shots.length < 3){
-      shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
-                   vx: player.face*265, vy:0, r:5, life:1.4 });
-      player.shootCd = 0.24;
-      player.shootAnimT = 0.12; // only an actual cast starts the pose
-      SFX.shoot();
-      burst(player.x + player.w/2 + player.face*17, player.y+8, '#cdb2ff', 3, 40, 0.15, 1);
-    } else player.shootCd = 0.08;
+    attacks.find(attack=>attack.id===selectedAttack)?.cast();
   }
 
   // spikes
@@ -2340,7 +2470,7 @@ function drawGet(){
   const phase=(runTime*1.4)%1;
   if(phase<.82) drawFlameProj(340-phase*117,133,-1);
   else glyph('spark',245,133,'#fff',1,2);
-  txt('HOLD K / L',240,177,8,'#9fffee','center');
+  txt('HOLD J / X OR K / L',240,177,8,'#9fffee','center');
   txt('ENTER / TAP',240,208,8,'#fff','center');
   ctx.restore();
 }
@@ -2384,9 +2514,8 @@ var last = 0;
 function frame(ts){
   requestAnimationFrame(frame);
   var dt = Math.min(0.033, (ts-last)/1000 || 0.016); last = ts;
-  runTime += dt;
-
-  if(pressed['KeyP'] && (state==='play' || state==='pause')){ state = state==='play' ? 'pause' : 'play'; pressed={}; }
+  if(state!=='menu' && state!=='pause') runTime += dt;
+  menuButton.disabled = !['play','pause','menu'].includes(state);
 
   if(state==='title'){
     drawTitle();
@@ -2405,7 +2534,7 @@ function frame(ts){
     if(bossActive && boss && !boss.dead) updateBoss(dt);
     if(bossDefeated && getTimer>0){
       getTimer -= dt;
-      if(getTimer<=0){ shieldUnlocked = true; state='get'; stateAdvance=false; SFX.jingle(); }
+      if(getTimer<=0){ unlockShield(); state='get'; stateAdvance=false; SFX.jingle(); }
     }
     updateEnemies(dt); updateShots(dt); updateParts(dt);
     // portal
@@ -2426,14 +2555,17 @@ function frame(ts){
   }
   else if(state==='clear'){
     drawClear();
-    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===1){ startStage(2); } else if(stageNum===2){ startStage(3); } else if(stageNum===3){ startStage(4); } else { shieldUnlocked=false; runTime=0; startStage(1); } }
+    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===1){ startStage(2); } else if(stageNum===2){ startStage(3); } else if(stageNum===3){ startStage(4); } else { shieldUnlocked=false; selectAttack('missile'); runTime=0; startStage(1); } }
+  }
+  else if(state==='menu'){
+    drawWorld(); // render only: all simulation clocks and attacks are frozen
   }
   else if(state==='pause'){
     drawWorld();
     ctx.fillStyle='rgba(12,9,30,0.6)'; ctx.fillRect(0,0,VW,VH);
     centerPanel();
     txt('PAUSED', 196, 120, 16, '#fff');
-    txt('P OR TAP TO RESUME',240,150,8,'#cdb2ff','center');
+    txt('P FOR MENU / TAP TO RESUME',240,150,8,'#cdb2ff','center');
     ctx.restore();
   }
   pressed = {};
@@ -2442,7 +2574,7 @@ function frame(ts){
 level = buildStage(1); player = newPlayer(40,200);
 // Direct stage launch for playtesting: append ?stage=2 to open Twilight Ruins.
 var launchStage = Number(new URLSearchParams(window.location.search).get('stage'));
-if (launchStage >= 1 && launchStage <= 4) startStage(launchStage);
+if (launchStage >= 1 && launchStage <= 4) { if(launchStage===4) unlockShield(); startStage(launchStage); }
 requestAnimationFrame(frame);
 
 /* ---------- sprite gallery ----------
