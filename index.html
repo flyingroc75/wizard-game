@@ -373,7 +373,21 @@
       .stage-hotspot[data-element="Water"] { left:12.1%; top:53.8%; width:14.9%; height:16.7%; }
       .stage-hotspot[data-element="Earth"] { left:75.5%; top:54.9%; width:14.9%; height:16.2%; }
       #stageBack { left:1.5%; top:87%; width:14%; height:10.5%; }
-      html.stage-selecting .touch { visibility:hidden; }
+      .stage-hotspot[data-cursor="true"] {
+        outline:3px solid #fff5b2; outline-offset:2px;
+        box-shadow:0 0 12px 4px #ffd660,inset 0 0 10px #fff4bf44;
+      }
+      .stage-hotspot[aria-pressed="true"][data-cursor="true"] {
+        outline:3px solid #b5ffcb; box-shadow:0 0 12px 4px #62ef97,inset 0 0 10px #87ffaa66;
+      }
+      .stage-hotspot[aria-pressed="true"]:not([data-cursor="true"]) {
+        outline:2px solid #b5e7bc; box-shadow:0 0 6px #8bc99a;
+      }
+      html.stage-selecting .touch { z-index:6; }
+      html.stage-selecting #tShield, html.stage-selecting #tMenu { visibility:hidden; }
+      #tStick .up-mark { display:none; position:absolute; top:4%; left:0; width:100%; font-size:calc(var(--pad)*.19); color:#fff; }
+      html.stage-selecting #tStick .up-mark { display:block; }
+
       @media (orientation:portrait) {
         html.touched .stage-map-overlay { bottom:auto; aspect-ratio:16/9; border-radius:4px; overflow:hidden; }
       }
@@ -410,7 +424,7 @@
           </div>
         </div>
         <div class="touch" id="touchPad">
-          <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><b class="down-mark" aria-hidden="true">▼</b><span></span></button>
+          <button id="tStick" aria-label="Move left or right, hold down and tap Jump to drop" type="button"><b class="up-mark" aria-hidden="true">▲</b><b class="down-mark" aria-hidden="true">▼</b><span></span></button>
           <button id="tJump" type="button">▲<small>JUMP</small></button>
           <button id="tShield" type="button" aria-label="Shield locked" aria-disabled="true"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
           <button id="tShoot" type="button">✦<small>SHOOT</small></button>
@@ -564,8 +578,11 @@ window.addEventListener('keydown', function(e){
   var c = e.code;
   if(state==='stageSelect'){
     const elementKeys={Digit1:'Fire',Digit2:'Wind',Digit3:'Water',Digit4:'Earth',Numpad1:'Fire',Numpad2:'Wind',Numpad3:'Water',Numpad4:'Earth'};
+    const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
     if(elementKeys[c]){ e.preventDefault(); if(!e.repeat) chooseElement(elementKeys[c]); }
-    else if(c==='Escape'){ e.preventDefault(); if(!e.repeat) leaveStageMap(); }
+    else if(directions[c]){ e.preventDefault(); if(!e.repeat) moveStageCursor(directions[c]); }
+    else if(c==='Enter'||c==='Space'){ e.preventDefault(); if(!e.repeat) confirmStageCursor(); }
+    else if(c==='Escape'||c==='KeyJ'||c==='KeyX'){ e.preventDefault(); if(!e.repeat) leaveStageMap(); }
     return;
   }
   if(state==='menu'){
@@ -646,10 +663,10 @@ const pads={stick:'tStick',jump:'tJump',shoot:'tShoot',shield:'tShield'};
 const controls=Object.fromEntries(Object.entries(pads).map(([name,id])=>[name,document.getElementById(id)]));
 const held=new Map();
 const knob=controls.stick.querySelector('span');
-let stickX=0, stickDown=0;
+let stickX=0, stickDown=0, stageStickDir=null;
 function syncPads(){
   const active=new Set(held.values());
-  if(!active.has('stick')) stickX=stickDown=0;
+  if(!active.has('stick')) { stickX=stickDown=0; stageStickDir=null; }
   touch.down=stickDown>.42;
   touch.left=stickX<-.22;
   touch.right=stickX>.22;
@@ -680,6 +697,16 @@ function beginPad(id,name,point){
   if(held.has(id)) return;
   const active=Array.from(held.values());
   if(name==='stick' && active.includes('stick')) return;
+  if(state==='stageSelect'){
+    if(!['stick','jump','shoot'].includes(name)) return;
+    held.set(id,name);
+    if(name==='stick') slidePad(id,point);
+    else if(!active.includes(name)){
+      if(name==='jump') confirmStageCursor();
+      else leaveStageMap();
+    }
+    syncPads(); ac(); return;
+  }
   held.set(id,name);
   if(name==='stick') slidePad(id,point);
   if(name==='jump') pressed.TouchJump=true;
@@ -690,6 +717,14 @@ function beginPad(id,name,point){
 function slidePad(id,point){
   if(held.get(id)!=='stick') return;
   const rect=controls.stick.getBoundingClientRect();
+  if(state==='stageSelect'){
+    stickX=clamp((point.clientX-rect.left)*2/rect.width-1,-1,1);
+    stickDown=clamp((point.clientY-rect.top)*2/rect.height-1,-1,1);
+    const direction=stageVectorDirection(stickX,stickDown);
+    if(direction && direction!==stageStickDir) moveStageCursor(direction);
+    stageStickDir=direction;
+    syncPads(); return;
+  }
   // Only horizontal displacement steers. Jump requires a separate press.
   stickX=clamp((point.clientX-rect.left)*2/rect.width-1,-1,1);
   const dy=clamp((point.clientY-rect.top)*2/rect.height-1,0,1);
@@ -896,16 +931,72 @@ var stageNum = 1;
 var selectedElement = null;
 const stageMapOverlay=document.getElementById('stageMapOverlay');
 const stageHotspots=Array.from(stageMapOverlay.querySelectorAll('[data-element]'));
+const stageBackButton=document.getElementById('stageBack');
+let stageCursor='Fire';
+const stageNeighbors={
+  Fire:{right:'Wind',down:'Water'},
+  Wind:{left:'Fire',down:'Earth'},
+  Water:{up:'Fire',right:'Earth',down:'Back'},
+  Earth:{up:'Wind',left:'Water',down:'Back'},
+  Back:{up:'Water',right:'Earth'}
+};
+function stageVectorDirection(x,y){
+  if(Math.max(Math.abs(x),Math.abs(y))<.38) return null;
+  return Math.abs(x)>Math.abs(y) ? (x<0?'left':'right') : (y<0?'up':'down');
+}
+function setStageCursor(id){
+  stageCursor=id;
+  for(const button of [...stageHotspots,stageBackButton]){
+    button.dataset.cursor=String((button.dataset.element||'Back')===id);
+  }
+}
+function moveStageCursor(direction){
+  if(state!=='stageSelect') return;
+  const next=stageNeighbors[stageCursor]?.[direction];
+  if(next){ setStageCursor(next); ac(); SFX.pickup(); }
+}
+function confirmStageCursor(){
+  if(state!=='stageSelect') return;
+  if(stageCursor==='Back') leaveStageMap();
+  else chooseElement(stageCursor);
+}
+// Controller input is edge-triggered; a held stick or button cannot auto-select.
+let stageGamepadState=new Map();
+function pollStageGamepad(){
+  let pads=[];
+  try { if(typeof navigator.getGamepads==='function') pads=navigator.getGamepads(); } catch { return; }
+  const next=new Map();
+  for(const pad of pads){
+    if(!pad || !pad.connected) continue;
+    const down=i=>!!pad.buttons[i]?.pressed;
+    const direction=down(12)?'up':down(13)?'down':down(14)?'left':down(15)?'right':
+      stageVectorDirection(pad.axes[0]||0,pad.axes[1]||0);
+    const current={direction,confirm:down(0),back:down(1)};
+    const old=stageGamepadState.get(pad.index)||{};
+    next.set(pad.index,current);
+    if(state==='stageSelect'){
+      if(direction && direction!==old.direction) moveStageCursor(direction);
+      if(current.back && !old.back) leaveStageMap();
+      else if(current.confirm && !old.confirm) confirmStageCursor();
+    }else if(state==='get' && current.confirm && !old.confirm) stateAdvance=true;
+  }
+  stageGamepadState=next;
+}
+function syncStagePadLabels(visible){
+  controls.jump.querySelector('small').textContent=visible?'OK':'JUMP';
+  controls.shoot.querySelector('small').textContent=visible?'BACK':'SHOOT';
+  controls.stick.setAttribute('aria-label',visible?'Move stage selection in four directions':'Move left or right, hold down and tap Jump to drop');
+}
 function chooseElement(id){
   if(state!=='stageSelect' || !stageHotspots.some(b=>b.dataset.element===id)) return;
-  selectedElement=id;
+  selectedElement=id; setStageCursor(id);
   for(const button of stageHotspots) button.setAttribute('aria-pressed',String(button.dataset.element===id));
   ac(); chime();
 }
 function leaveStageMap(){
   if(state!=='stageSelect') return;
   selectedElement=null; stateAdvance=false; pressed={}; keys={}; resetPads(); state='get';
-  stageMapOverlay.hidden=true; document.documentElement.classList.remove('stage-selecting');
+  stageMapOverlay.hidden=true; document.documentElement.classList.remove('stage-selecting'); syncStagePadLabels(false);
   cv.focus({preventScroll:true});
 }
 function syncStageMap(){
@@ -913,7 +1004,9 @@ function syncStageMap(){
   if(visible===!stageMapOverlay.hidden) return;
   stageMapOverlay.hidden=!visible;
   document.documentElement.classList.toggle('stage-selecting',visible);
+  syncStagePadLabels(visible);
   if(visible){
+    setStageCursor(selectedElement || 'Fire');
     keys={}; pressed={}; stateAdvance=false; resetPads();
     for(const button of stageHotspots) button.setAttribute('aria-pressed',String(button.dataset.element===selectedElement));
   }
@@ -2667,6 +2760,7 @@ function frame(ts){
   var dt = Math.min(0.033, (ts-last)/1000 || 0.016); last = ts;
   if(state!=='menu' && state!=='pause') runTime += dt;
   syncStageMap();
+  pollStageGamepad();
   for(const button of menuButtons) button.disabled = !['play','pause','menu'].includes(state);
 
   if(state==='title'){
