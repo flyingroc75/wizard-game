@@ -263,7 +263,33 @@
       }
       /* Paused spell scroll, over the game display rather than the controls. */
       #btnMenu:disabled { opacity:.4; cursor:default; }
-      .touched #btnMenu::before { content:"☰"; }
+      /* A low-profile SELECT button between the two thumb-control clusters. */
+      html.touched #btnMenu { display:none; }
+      #tMenu {
+        position:absolute; left:50%; right:auto; bottom:var(--inset);
+        transform:translateX(-50%); width:clamp(48px,14vw,78px); height:44px;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+        padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
+        opacity:1; color:#e4e7f2; text-shadow:0 1px 2px #0b1024;
+        touch-action:none; cursor:pointer;
+      }
+      #tMenu::before {
+        content:""; width:72%; height:15px; border:1px solid #8c90a6;
+        border-radius:999px; background:linear-gradient(180deg,#646b83,#3b415a);
+        box-shadow:0 3px 0 #101329,inset 0 1px 0 #ffffff3d;
+        transform:rotate(-14deg);
+      }
+      #tMenu small { font:bold 10px/1 system-ui; letter-spacing:.6px; }
+      #tMenu:active::before,#tMenu[aria-expanded="true"]::before {
+        transform:rotate(-14deg) translateY(2px); background:#8c7cbd; box-shadow:0 1px 0 #101329;
+      }
+      #tMenu:disabled { opacity:.4; cursor:default; }
+      @media (orientation:portrait) {
+        html.touched #tMenu {
+          bottom:calc(var(--base) + 8px); padding:0; border:0; background:transparent;
+          border-radius:0; box-shadow:none; transform:translateX(-50%);
+        }
+      }
       .spell-overlay[hidden] { display:none !important; }
       .spell-overlay {
         position:absolute; inset:0; z-index:4; display:grid; place-items:center;
@@ -328,6 +354,7 @@
           <button id="tJump" type="button">▲<small>JUMP</small></button>
           <button id="tShield" type="button"><svg width="40%" height="40%" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>SHIELD</small></button>
           <button id="tShoot" type="button">✦<small>SHOOT</small></button>
+          <button id="tMenu" type="button" aria-label="Select — spell menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="spellOverlay" disabled><small>SELECT</small></button>
         </div>
       </div>
       <div class="hint">
@@ -681,6 +708,8 @@ const attacks = [
 ];
 let selectedAttack = attacks[0].id;
 const menuButton=document.getElementById('btnMenu');
+const touchMenuButton=document.getElementById('tMenu');
+const menuButtons=[menuButton,touchMenuButton];
 const spellOverlay=document.getElementById('spellOverlay');
 const attackList=document.getElementById('attackList');
 function selectAttack(id){
@@ -728,16 +757,23 @@ function openAttackMenu(){
   if(state!=='play' && state!=='pause') return;
   clearMenuInput();
   state='menu'; renderAttacks();
-  spellOverlay.hidden=false; menuButton.setAttribute('aria-expanded','true');
+  spellOverlay.hidden=false; for(const button of menuButtons) button.setAttribute('aria-expanded','true');
   spellOverlay.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function closeAttackMenu(){
   if(state!=='menu') return;
   clearMenuInput();
-  spellOverlay.hidden=true; menuButton.setAttribute('aria-expanded','false');
+  spellOverlay.hidden=true; for(const button of menuButtons) button.setAttribute('aria-expanded','false');
   state='play'; ac(); cv.focus({preventScroll:true});
 }
-menuButton.addEventListener('click',()=>state==='menu'?closeAttackMenu():openAttackMenu());
+function toggleAttackMenu(){ state==='menu'?closeAttackMenu():openAttackMenu(); }
+for(const button of menuButtons) button.addEventListener('click',toggleAttackMenu);
+// The game surface suppresses synthesized touch clicks. Handle the SELECT
+// tap directly so it also works while a movement or action finger is held.
+touchMenuButton.addEventListener('touchstart',e=>{
+  if(e.cancelable) e.preventDefault();
+  if(!touchMenuButton.disabled) toggleAttackMenu();
+},{passive:false});
 spellOverlay.addEventListener('click',e=>{ if(e.target===spellOverlay) closeAttackMenu(); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.setAttribute('aria-pressed',String(soundOn)); this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
 document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause'){ ac(); startStage(stageNum, true); } });
@@ -2515,7 +2551,7 @@ function frame(ts){
   requestAnimationFrame(frame);
   var dt = Math.min(0.033, (ts-last)/1000 || 0.016); last = ts;
   if(state!=='menu' && state!=='pause') runTime += dt;
-  menuButton.disabled = !['play','pause','menu'].includes(state);
+  for(const button of menuButtons) button.disabled = !['play','pause','menu'].includes(state);
 
   if(state==='title'){
     drawTitle();
