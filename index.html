@@ -3,6 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // Choose the handheld shell before styles or body markup can paint.
+      // A desktop keyboard/mouse session keeps its existing layout.
+      if (window.matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0) {
+        document.documentElement.classList.add('touched');
+      }
+    </script>
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#101628" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -438,8 +445,7 @@ function preventGameZoom(event){
 const landscapePad=window.matchMedia('(orientation:landscape)');
 // Preserve vertical reach and square pixels on landscape phones.
 let hudLeft=0, cameraMargin=0;
-new ResizeObserver(([entry])=>{
-  const {width,height}=entry.contentRect;
+function syncGameViewport({width,height}){
   if(!height || !width) return;
   const mobile=landscapePad.matches && document.documentElement.classList.contains('touched');
   VW=mobile ? Math.round(VH*width/height) : 480;
@@ -452,9 +458,16 @@ new ResizeObserver(([entry])=>{
   cameraMargin=mobile ? Math.min(Math.floor(VW*.35), Math.ceil(
     (document.getElementById('tStick').getBoundingClientRect().right+24)*VW/width
   )) : 0;
-}).observe(cv);
-function showPads(){document.documentElement.classList.add('touched');}
-if(window.matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints>0) showPads();
+}
+// Size the canvas before the title screen is drawn, not on a later resize.
+syncGameViewport(cv.getBoundingClientRect());
+new ResizeObserver(([entry])=>syncGameViewport(entry.contentRect)).observe(cv);
+function showPads(){
+  const root=document.documentElement;
+  if(root.classList.contains('touched')) return;
+  root.classList.add('touched');
+  syncGameViewport(cv.getBoundingClientRect());
+}
 window.addEventListener('touchstart',showPads,{once:true,passive:true});
 window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showPads();});
 function guardGameGesture(event){
