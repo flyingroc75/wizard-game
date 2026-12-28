@@ -263,7 +263,7 @@
       }
       /* Paused spell scroll, over the game display rather than the controls. */
       #btnMenu:disabled { opacity:.4; cursor:default; }
-      /* A low-profile SELECT button between the two thumb-control clusters. */
+      /* SELECT sits below the display in portrait, and at bottom center in landscape. */
       html.touched #btnMenu { display:none; }
       #tMenu {
         position:absolute; left:50%; right:auto; bottom:var(--inset);
@@ -277,16 +277,16 @@
         content:""; width:72%; height:15px; border:1px solid #8c90a6;
         border-radius:999px; background:linear-gradient(180deg,#646b83,#3b415a);
         box-shadow:0 3px 0 #101329,inset 0 1px 0 #ffffff3d;
-        transform:rotate(-14deg);
+        transform:none;
       }
       #tMenu small { font:bold 10px/1 system-ui; letter-spacing:.6px; }
       #tMenu:active::before,#tMenu[aria-expanded="true"]::before {
-        transform:rotate(-14deg) translateY(2px); background:#8c7cbd; box-shadow:0 1px 0 #101329;
+        transform:translateY(2px); background:#8c7cbd; box-shadow:0 1px 0 #101329;
       }
       #tMenu:disabled { opacity:.4; cursor:default; }
       @media (orientation:portrait) {
         html.touched #tMenu {
-          bottom:calc(var(--base) + 8px); padding:0; border:0; background:transparent;
+          top:8px; bottom:auto; padding:0; border:0; background:transparent;
           border-radius:0; box-shadow:none; transform:translateX(-50%);
         }
       }
