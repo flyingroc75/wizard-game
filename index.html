@@ -522,6 +522,12 @@ function press(code){
 }
 window.addEventListener('keydown', function(e){
   var c = e.code;
+  if(state==='stageSelect'){
+    const elementKeys={Digit1:'Fire',Digit2:'Wind',Digit3:'Water',Digit4:'Earth',Numpad1:'Fire',Numpad2:'Wind',Numpad3:'Water',Numpad4:'Earth'};
+    if(elementKeys[c]){ e.preventDefault(); selectedElement=elementKeys[c]; }
+    else if(c==='Escape'){ e.preventDefault(); selectedElement=null; state='get'; }
+    return;
+  }
   if(state==='menu'){
     if(c==='Escape'||c==='KeyP'||c==='KeyM'){
       e.preventDefault(); if(!e.repeat) closeAttackMenu();
@@ -588,7 +594,26 @@ function guardGameGesture(event){
 for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturechange','gestureend','dblclick']){
   document.addEventListener(type,guardGameGesture,{capture:true,passive:false});
 }
-cv.addEventListener('pointerdown', function(){ ac(); if(state==='pause'){state='play';return;} anyKey(); });
+cv.addEventListener('pointerdown', function(e){
+  ac();
+  if(state==='stageSelect'){
+    const rect=cv.getBoundingClientRect();
+    const px=(e.clientX-rect.left)*VW/rect.width-(VW-480)/2;
+    const py=(e.clientY-rect.top)*VH/rect.height;
+    if(px>=14 && px<=88 && py>=234 && py<=264){ state='get'; selectedElement=null; return; }
+    const zones=[
+      {id:'Fire',x:42,y:52,w:142,h:75},
+      {id:'Wind',x:296,y:48,w:145,h:82},
+      {id:'Water',x:22,y:142,w:140,h:78},
+      {id:'Earth',x:328,y:137,w:138,h:83}
+    ];
+    const hit=zones.find(z=>px>=z.x&&px<=z.x+z.w&&py>=z.y&&py<=z.y+z.h);
+    if(hit){ selectedElement=hit.id; SFX.select ? SFX.select() : chime(); }
+    return;
+  }
+  if(state==='pause'){state='play';return;}
+  anyKey();
+});
 // Track each finger separately. Touch identifiers and pointer IDs are
 // different namespaces, so use just one event stream for each device.
 const pads={stick:'tStick',jump:'tJump',shoot:'tShoot',shield:'tShield'};
@@ -840,8 +865,9 @@ function txt(s,x,y,size,color,align){
 }
 
 /* ---------- game state ---------- */
-var state = 'title'; // title, intro, play, get, over, clear, pause, menu
+var state = 'title'; // title, intro, play, get, stageSelect, over, clear, pause, menu
 var stageNum = 1;
+var selectedElement = null;
 var shieldUnlocked = false;
 var shieldEnabled = false;
 var cam = { x:0, y:0 };
@@ -2543,6 +2569,66 @@ function drawGet(){
   txt('ENTER / TAP',240,208,8,'#fff','center');
   ctx.restore();
 }
+function drawStageSelect(){
+  centerPanel();
+  // Starry sky and a warm parchment map frame.
+  R(0,0,480,270,'#172b54');
+  for(let i=0;i<44;i++){ const x=(i*83+17)%480,y=(i*47+11)%270; R(x,y,1+(i%3===0?1:0),1,'#a9c9ff'); }
+  R(8,7,464,256,'#8b552f'); R(12,10,456,250,'#e8c58b');
+  R(17,15,446,240,'#f4dca9'); R(20,18,440,234,'#d9ae70');
+  // Weathered parchment texture and curled corners.
+  for(let i=0;i<18;i++){ R(25+(i*67)%425,24+(i*31)%218,8,2,'#c89a61'); }
+  R(112,12,256,25,'#54331f'); R(116,10,248,23,'#e9c98c'); R(120,13,240,17,'#684126');
+  txt(selectedElement ? selectedElement.toUpperCase()+' STAGE SELECTED' : 'CHOOSE AN ELEMENT',240,16,9,'#fff0c6','center');
+  // Fire region: volcano and lava river.
+  ctx.fillStyle='#9a492d';ctx.beginPath();ctx.moveTo(30,122);ctx.lineTo(48,80);ctx.lineTo(67,91);ctx.lineTo(94,45);ctx.lineTo(115,82);ctx.lineTo(139,58);ctx.lineTo(177,122);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4a3041';ctx.beginPath();ctx.moveTo(66,91);ctx.lineTo(94,45);ctx.lineTo(115,82);ctx.lineTo(104,75);ctx.lineTo(94,65);ctx.lineTo(83,84);ctx.closePath();ctx.fill();
+  R(89,69,9,5,'#ffdc70');R(86,77,8,4,'#ff7b2e');R(50,111,111,5,'#ed5b25');R(65,116,79,3,'#ffbf49');
+  // Wind region: floating ruins, clouds and a spiral gust.
+  R(302,67,126,5,'#527d76');R(319,48,8,38,'#8796a1');R(345,37,9,49,'#a5b5be');R(375,52,8,34,'#8796a1');R(400,42,9,44,'#a5b5be');
+  R(296,73,34,8,'#e9f3f7');R(326,65,44,9,'#d7e9f4');R(365,70,58,8,'#edf6fa');
+  ctx.strokeStyle='#a9e6ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(390,52,17,.4,5.5);ctx.stroke();
+  // Water region: crystal spires and falls.
+  R(26,171,130,40,'#286da0');R(33,160,8,25,'#66d9ff');R(48,145,10,42,'#8ceaff');R(65,153,8,32,'#55c7f4');R(83,165,9,24,'#8ceaff');
+  R(28,203,8,19,'#62dfff');R(46,203,7,23,'#a0f0ff');R(119,192,8,30,'#62dfff');
+  // Earth region: wooded terraces and ancient standing stones.
+  R(337,158,120,55,'#548447');R(347,145,15,28,'#526b55');R(367,137,13,39,'#687d67');R(390,147,12,30,'#526b55');R(416,140,14,38,'#687d67');
+  for(let i=0;i<7;i++){ const x=345+(i*19)%106,y=169+(i*13)%27; R(x,y,7,7,'#24563c');R(x+2,y-4,4,5,'#39834a'); }
+  // Four distinct floating land shelves, linked around the central abyss.
+  R(24,120,152,9,'#476b42');R(300,120,154,9,'#476b42');R(24,214,142,8,'#476b42');R(324,214,130,8,'#476b42');
+  // Central Pit — a landmark only, not a selectable destination.
+  ctx.fillStyle='#30234c';ctx.beginPath();ctx.ellipse(240,145,74,48,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#8a72b6';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(240,145,74,48,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#100f2e';ctx.beginPath();ctx.ellipse(240,148,58,35,0,0,Math.PI*2);ctx.fill();
+  txt('THE PIT',240,139,9,'#d7b8ff','center');
+  // Decorative Verdant Garden ruins and flowers at the lower middle; deliberately no portal.
+  R(198,216,7,26,'#647d6b');R(275,216,7,26,'#647d6b');R(194,213,92,6,'#8e9b82');R(205,220,7,18,'#6e8971');R(268,220,7,18,'#6e8971');
+  R(216,225,48,3,'#8bb18b');R(221,229,4,3,'#ffb7d1');R(236,226,4,4,'#ffe28a');R(253,230,4,3,'#b9d9ff');
+  txt('VERDANT GARDEN',240,243,5,'#f8e8bf','center');
+  // Element portals are the only selectable map locations.
+  const portals=[
+    {id:'Fire',x:104,y:105,color:'#ff9a31',label:'FIRE'},
+    {id:'Wind',x:373,y:105,color:'#8bdfff',label:'WIND'},
+    {id:'Water',x:91,y:190,color:'#5ce2ff',label:'WATER'},
+    {id:'Earth',x:389,y:190,color:'#a7f05d',label:'EARTH'}
+  ];
+  for(const p of portals){
+    const active=selectedElement===p.id;
+    ctx.fillStyle=active?'#fff4bd':'#443b4d';ctx.beginPath();ctx.ellipse(p.x,p.y+5,25,10,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(p.x,p.y,active?17:13,active?9:7,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=active?'#fff7cf':'#fff0b4';ctx.lineWidth=active?3:1;ctx.beginPath();ctx.ellipse(p.x,p.y,active?17:13,active?9:7,0,0,Math.PI*2);ctx.stroke();
+    const w=p.id==='Water'?58:52; R(p.x-w/2,p.y-31,w,13,active?'#51345b':'#302c45');R(p.x-w/2,p.y-31,w,2,p.color);
+    txt(p.label,p.x,p.y-29,5,active?'#fff4c4':p.color,'center');
+  }
+  R(15,235,72,22,'#30223a');R(17,237,68,18,'#745137');txt('BACK',51,242,6,'#fff0c6','center');
+  if(selectedElement){
+    R(128,249,224,12,'#30223a');
+    txt(selectedElement.toUpperCase()+' · MULTIPLE ROOMS · ONE BOSS',240,251,4,'#fff0c6','center');
+  } else {
+    txt('TAP A PORTAL  ·  KEYS 1–4',240,251,5,'#fff0c6','center');
+  }
+  ctx.restore();
+}
 function drawOver(){
   drawWorld();
   ctx.fillStyle='rgba(20,4,10,0.7)'; ctx.fillRect(0,0,VW,VH);
@@ -2616,7 +2702,10 @@ function frame(ts){
   }
   else if(state==='get'){
     drawGet();
-    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; startStage(4); }
+    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; selectedElement=null; state='stageSelect'; }
+  }
+  else if(state==='stageSelect'){
+    drawStageSelect();
   }
   else if(state==='over'){
     drawOver();
