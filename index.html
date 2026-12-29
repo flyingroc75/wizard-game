@@ -816,7 +816,7 @@ function castForceMissile(charged=false){
       if(powered) player.mana=Math.max(0,player.mana-cost);
       shots.push({ x:player.x+player.w/2+player.face*(powered?21:17), y:player.y+8,
                    vx:player.face*(powered?205:225), vy:0, r:powered?12:7,
-                   life:powered?1.9:1.6, force:true, charged:powered, damage:powered?6:2 });
+                   life:powered?1.9:1.6, force:true, charged:powered, damage:powered?3:1 });
       player.shootCd=powered?0.55:0.42; player.shootAnimT=0.16; SFX.shoot();
       burst(player.x+player.w/2+player.face*18,player.y+8,powered?'#a8f4ff':'#64dfff',powered?16:8,powered?95:65,.32,powered?4:2);
     } else player.shootCd=0.08;
@@ -1457,7 +1457,7 @@ function killBoss(){
 function castMagicMissile(){
     if(shots.length < 3){
       shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
-                   vx: player.face*265, vy:0, r:5, life:1.4 });
+                   vx: player.face*265, vy:0, r:5, life:1.4, damage:1 });
       player.shootCd = 0.24;
       player.shootAnimT = 0.12; // only an actual cast starts the pose
       SFX.shoot();
