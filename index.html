@@ -1683,18 +1683,22 @@ function updateEnemies(dt){
         SFX.shoot();
       }
     } else if(e.type==='flameBat'){
-      // Hangs beneath slab 2 until the Wizard approaches, then ignites and swoops.
-      if(!e.alert && Math.abs(pcx-ecx)<450 && Math.abs((player.y+player.h/2)-(e.y+e.h/2))<220 && !player.dead){
+      // Trigger and active attack share the same range; the bat swoops slowly.
+      const batDx=pcx-ecx, batDy=(player.y+player.h/2)-(e.y+e.h/2);
+      const batInRange=Math.abs(batDx)<450 && Math.abs(batDy)<220 && !player.dead;
+      if(!e.alert && batInRange){
         e.alert=true; e.diveT=1.25; e.stateT=0; warningSound();
       }
-      if(e.alert && e.diveT>0){
+      if(e.alert && e.diveT>0 && batInRange){
         e.diveT-=dt;
-        var dx=pcx-ecx, dy=(player.y+player.h/2)-(e.y+e.h/2), dm=Math.max(1,Math.hypot(dx,dy));
-        e.vx=dx/dm*105; e.vy=dy/dm*105; e.x+=e.vx*dt; e.y+=e.vy*dt;
+        const dm=Math.max(1,Math.hypot(batDx,batDy));
+        e.vx=batDx/dm*65; e.vy=batDy/dm*65; e.x+=e.vx*dt; e.y+=e.vy*dt;
       } else if(e.alert){
+        // Stop attacking as soon as the Wizard leaves the trigger/attack range.
+        e.diveT=0;
         var rx=e.perchX-e.x, ry=e.perchY-e.y, rm=Math.max(1,Math.hypot(rx,ry));
         if(rm<5){e.x=e.perchX;e.y=e.perchY;e.alert=false;e.vx=0;e.vy=0;}
-        else {e.x+=rx/rm*125*dt;e.y+=ry/rm*125*dt;}
+        else {e.x+=rx/rm*75*dt;e.y+=ry/rm*75*dt;}
       } else { e.y=e.perchY+Math.sin(e.t*3)*1.5; }
     } else if(e.type==='charger'){
       e.vy = Math.min(400, e.vy + 950*dt);
