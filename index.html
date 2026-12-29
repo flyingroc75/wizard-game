@@ -992,6 +992,13 @@ function chooseElement(id){
   selectedElement=id; setStageCursor(id);
   for(const button of stageHotspots) button.setAttribute('aria-pressed',String(button.dataset.element===id));
   ac(); chime();
+  // Fire is the first available elemental stage: selecting it opens Volcanic Entrance.
+  if(id==='Fire'){
+    selectedElement=null; stateAdvance=false; pressed={}; keys={}; resetPads();
+    stageMapOverlay.hidden=true; document.documentElement.classList.remove('stage-selecting');
+    syncStagePadLabels(false); startStage(5);
+    cv.focus({preventScroll:true});
+  }
 }
 function leaveStageMap(){
   if(state!=='stageSelect') return;
