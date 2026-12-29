@@ -2753,13 +2753,19 @@ function drawFlameProj(x, y, vx){
 function drawShots(){
   shots.forEach(function(s){
     var x = s.x-cam.x;
-    // Magic Missile — brighter Option 2 starburst sprite.
-    var missile=SPR.magicMissile;
-    if(missile && missile.complete && missile.naturalWidth){
-      ctx.save();
-      if(s.vx<0){ ctx.translate(x*2,0); ctx.scale(-1,1); }
-      ctx.drawImage(missile,x-7,s.y-5,14,10);
-      ctx.restore();
+    if(s.force){
+      ctx.fillStyle='rgba(70,215,255,.25)';ctx.beginPath();ctx.arc(x,s.y,12,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#37bde8';ctx.beginPath();ctx.arc(x,s.y,7,0,Math.PI*2);ctx.fill();
+      R(x-2,s.y-3,4,6,'#d8fbff');R(x-6,s.y-1,12,2,'#a4f2ff');
+    }else{
+      // Magic Missile — brighter Option 2 starburst sprite.
+      var missile=SPR.magicMissile;
+      if(missile && missile.complete && missile.naturalWidth){
+        ctx.save();
+        if(s.vx<0){ ctx.translate(x*2,0); ctx.scale(-1,1); }
+        ctx.drawImage(missile,x-7,s.y-5,14,10);
+        ctx.restore();
+      }
     }
   });
   eshots.forEach(function(p){
