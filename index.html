@@ -384,6 +384,8 @@
         outline:2px solid #b5e7bc; box-shadow:0 0 6px #8bc99a;
       }
       html.stage-selecting .touch { z-index:6; }
+      /* Keep the map's tappable stage hotspots above the touch-control layer on tablets. */
+      html.stage-selecting .stage-map-overlay { z-index:7; }
       html.stage-selecting #tShield, html.stage-selecting #tMenu { visibility:hidden; }
       #tStick .up-mark { display:none; position:absolute; top:4%; left:0; width:100%; font-size:calc(var(--pad)*.19); color:#fff; }
       html.stage-selecting #tStick .up-mark { display:block; }
