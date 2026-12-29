@@ -810,9 +810,9 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
 const shieldSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="#62cbd0" stroke="#1d5664" stroke-width="1.7"/><path d="M12 5v13M7 8h10" stroke="#dcfff5" stroke-width="2" stroke-linecap="square"/></svg>';
 const doubleJumpSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M4 21l8-8 8 8" fill="none" stroke="#8561b1" stroke-width="3" stroke-linejoin="miter"/></svg>';
 function castForceMissile(charged=false){
-    if(!charged || player.mana<25){ player.shootCd=0.08; return; }
+    if(!charged || player.mana<20){ player.shootCd=0.08; return; }
     if(shots.length < 3){
-      player.mana=Math.max(0,player.mana-25);
+      player.mana=Math.max(0,player.mana-20);
       shots.push({ x:player.x+player.w/2+player.face*21, y:player.y+8,
                    vx:player.face*205, vy:0, r:12,
                    life:1.9, force:true, charged:true, damage:3 });
