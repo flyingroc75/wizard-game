@@ -1666,7 +1666,7 @@ function updateEnemies(dt){
       }
     } else if(e.type==='flameBat'){
       // Hangs beneath slab 2 until the Wizard approaches, then ignites and swoops.
-      if(!e.alert && Math.abs(pcx-ecx)<190 && Math.abs((player.y+player.h/2)-(e.y+e.h/2))<125 && !player.dead){
+      if(!e.alert && Math.abs(pcx-ecx)<300 && Math.abs((player.y+player.h/2)-(e.y+e.h/2))<180 && !player.dead){
         e.alert=true; e.diveT=1.25; e.stateT=0; warningSound();
       }
       if(e.alert && e.diveT>0){
