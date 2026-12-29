@@ -1047,20 +1047,12 @@ function buildStage(n){
   if(n===5){
     L = { name:'FIRE STAGE', sub:'VOLCANIC ENTRANCE', worldW:2880, worldH:405, floorY:373, theme:'fire', platformStyle:'classicStone',
       solids:[
-        S(0,373,540,32), S(620,373,560,32), S(1260,373,600,32),
-        S(1940,373,520,32), S(2540,373,340,32),
-        // Broken basalt shelves and stepping stones create varied but readable routes.
-        S(430,310,82,63), S(1070,300,82,73), S(1740,315,82,58),
-        S(2320,300,82,73),
-        ledge(170,320,92), ledge(300,270,92),
-        ledge(690,315,92), ledge(820,270,92), ledge(950,225,92),
-        ledge(1300,320,92), ledge(1430,270,92), ledge(1560,225,92),
-        ledge(1980,320,92), ledge(2110,270,92), ledge(2240,225,92),
-        ledge(2600,320,92), ledge(2720,270,92),
+        // Keep only the first two raised basalt slabs; the rest of the room is a continuous regular floor.
+        S(0,373,2880,32),
+        S(430,310,82,63), S(1070,300,82,73),
         S(-16,0,16,405), S(2864,0,16,405)
       ],
-      // These are the damaging Molten Lava pools, using the existing spike collision rules.
-      spikes:[ S(540,363,80,10), S(1180,363,80,10), S(1860,363,80,10), S(2460,363,80,10) ],
+      spikes:[],
       enemies:[], traps:[], turrets:[], gates:[], bossX:0, gateX:0,
       portal:{x:2780,y:286,w:36,h:64}, start:{x:40,y:335}
     };
