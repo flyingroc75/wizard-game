@@ -1191,7 +1191,7 @@ function buildStage(n){
     if(e.type==='flameBat'){ e.perchX=e.x; e.perchY=e.y; e.alert=false; e.diveT=0; }
     e.hp = e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='fireSlug'?3:(e.type==='wisp'?2:3)));
     e.maxhp = e.hp;
-    e.vx=0; e.vy=0; e.dir = (n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1); e.t = Math.random()*2;
+    e.vx=0; e.vy=0; e.dir = (n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1)); e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
@@ -1666,7 +1666,7 @@ function updateEnemies(dt){
       }
     } else if(e.type==='flameBat'){
       // Hangs beneath slab 2 until the Wizard approaches, then ignites and swoops.
-      if(!e.alert && Math.abs(pcx-ecx)<300 && Math.abs((player.y+player.h/2)-(e.y+e.h/2))<180 && !player.dead){
+      if(!e.alert && Math.abs(pcx-ecx)<450 && Math.abs((player.y+player.h/2)-(e.y+e.h/2))<220 && !player.dead){
         e.alert=true; e.diveT=1.25; e.stateT=0; warningSound();
       }
       if(e.alert && e.diveT>0){
