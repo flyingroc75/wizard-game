@@ -2675,8 +2675,8 @@ function drawHUD(){
     R(22,28,43*player.mana/100,1,'#edffff');
   }
   ctx.restore();
-  // Show the player's world-space X and Y pixel positions in Verdant Garden and Twilight Ruins.
-  if(level && (level.theme==='garden' || stageNum===3)){
+  // Show the player's world-space X and Y pixel positions in Verdant Garden, Twilight Ruins, and Volcanic Entrance.
+  if(level && (level.theme==='garden' || stageNum===3 || stageNum===5)){
     const worldX=Math.max(0,Math.floor(player.x+player.w/2));
     const worldY=Math.max(0,Math.floor(player.y+player.h/2));
     R(VW-112,6,106,29,'#100d26dc');
