@@ -1209,6 +1209,8 @@ function startStage(n, keepState){
   stageNum = n;
   level = buildStage(n);
   player = newPlayer(level.start.x, level.start.y);
+  // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
+  if(n===5) unlockShield();
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
   cam.x = 0; cam.y = 0; shake=0;
   state = 'intro'; stateAdvance=false;
@@ -1615,7 +1617,8 @@ function updateEnemies(dt){
         e.attackT-=dt;
         if(e.attackT<=0 && Math.abs(pcx-ecx)<150 && !player.dead){
           e.attackT=3.8+Math.random()*2.4;
-          const dx=clamp(pcx-ecx,-115,115), flight=0.72, grav=520;
+          // Slower rock with a noticeably higher, longer lob.
+          const dx=clamp(pcx-ecx,-115,115), flight=1.1, grav=680;
           const targetY=player.y+player.h*0.55;
           eshots.push({x:ecx+e.dir*10,y:e.y+5,vx:dx/flight,vy:(targetY-(e.y+5))/flight-grav*flight/2,r:4,kind:'rock',grav:grav,fire:true});
           SFX.shoot();
