@@ -1760,7 +1760,7 @@ function updateEnemies(dt){
       }
       if(e.alert && !player.dead){
         const dm=Math.max(1,Math.hypot(batDx,batDy));
-        e.vx=batDx/dm*65; e.vy=batDy/dm*65;
+        e.vx=batDx/dm*40; e.vy=batDy/dm*40;
         e.x+=e.vx*dt; e.y+=e.vy*dt;
       } else if(!e.alert) {
         e.y=e.perchY+Math.sin(e.t*3)*1.5;
