@@ -2273,8 +2273,8 @@ function stoneSlab(x,y,w,h,seed){
 }
 function drawSolids(){
   level.solids.forEach(function(s){
-    if(stageNum===3 && !s.oneWay && s.y!==(level.floorY||238)){
-      // Twilight raised floor uses the same continuous masonry foundation and cap as the main floor.
+    if((stageNum===3 || stageNum===5) && !s.oneWay && s.y!==(level.floorY||238)){
+      // Raised solid floor sections use the same continuous floor texture as the main floor, not the floating-slab artwork.
       drawFloor(s.x,s.x+s.w,s.y);
       return;
     }
