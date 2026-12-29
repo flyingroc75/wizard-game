@@ -2904,7 +2904,7 @@ level = buildStage(1); player = newPlayer(40,200);
 // Direct stage launch for playtesting: append ?stage=2 to open Twilight Ruins.
 var launchParams = new URLSearchParams(window.location.search);
 var launchStage = Number(launchParams.get('stage'));
-if (launchStage >= 1 && launchStage <= 5) { if(launchStage===4) unlockShield(); startStage(launchStage); }
+if (launchStage >= 1 && launchStage <= 5) { if(launchStage >= 4) unlockShield(); startStage(launchStage); }
 if (launchParams.get('stage')==='select') { unlockShield(); selectedElement=null; state='stageSelect'; }
 requestAnimationFrame(frame);
 
