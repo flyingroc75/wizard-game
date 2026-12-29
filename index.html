@@ -1047,9 +1047,8 @@ function buildStage(n){
   if(n===5){
     L = { name:'FIRE STAGE', sub:'VOLCANIC ENTRANCE', worldW:2880, worldH:405, floorY:373, theme:'fire', platformStyle:'classicStone',
       solids:[
-        // Keep only the first two raised basalt slabs; the rest of the room is a continuous regular floor.
+        // Flat, continuous regular floor only; no raised floors, slabs, or ledges.
         S(0,373,2880,32),
-        S(430,310,82,63), S(1070,300,82,73),
         S(-16,0,16,405), S(2864,0,16,405)
       ],
       spikes:[],
