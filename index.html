@@ -1193,7 +1193,7 @@ function buildStage(n){
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
-    if(e.type==='charger'){ e.y = 238-e.h; }
+    if(e.type==='charger'){ e.y = (n===5 ? L.floorY : 238)-e.h; }
   });
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
   L.traps.forEach(function(t){ t.t = t.phase; });
@@ -1755,8 +1755,8 @@ function updateEnemies(dt){
     var pk = pickups[i];
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
-    if(level.theme==='garden'){
-      // Land drops on the upper face of the first garden floor surface crossed.
+    if(level.theme==='garden' || level.theme==='fire'){
+      // Land drops on the upper face of the first solid floor/platform crossed.
       var pickupW = pk.kind==='heart'?16:8;
       var pickupH = pk.kind==='heart'?14:10;
       var prevBottom = prevPickupY + pickupH;
