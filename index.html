@@ -1644,10 +1644,10 @@ function updateEnemies(dt){
         e.attackT-=dt;
         if(e.attackT<=0 && !player.dead){
           e.attackT=3.8+Math.random()*2.4;
-          // Slower rock with a noticeably higher, longer lob.
-          const dx=clamp(pcx-ecx,-115,115), flight=1.1, grav=680;
-          const targetY=player.y+player.h*0.55;
-          eshots.push({x:ecx+e.dir*10,y:e.y+5,vx:dx/flight,vy:(targetY-(e.y+5))/flight-grav*flight/2,r:4,kind:'rock',grav:grav,fire:true});
+          // Fire randomly: direction and arc are independent of the Wizard's position.
+          const grav=680, shotDir=Math.random()<0.5?-1:1;
+          const shotSpeed=55+Math.random()*65, launchSpeed=260+Math.random()*90;
+          eshots.push({x:ecx+shotDir*10,y:e.y+5,vx:shotDir*shotSpeed,vy:-launchSpeed,r:4,kind:'rock',grav:grav,fire:true});
           SFX.shoot();
         }
       }
