@@ -1663,15 +1663,20 @@ function updateEnemies(dt){
           e.y=Math.max(hover,e.y-145*dt);
           if(e.y<=hover){ e.phase='cross'; e.phaseT=0; e.targetX=e.x>2450?2320:2640; e.dir=e.targetX>e.x?1:-1; e.fired=false; }
         }
-        // If the Wizard passes underneath, drop a single slow ground flame
-        // that moves toward the Wizard without leaving a damaging trail.
+        // Drop ground fire only when the Wizard crosses completely past
+        // either horizontal edge of the gargoyle sprite while below it.
         e.fireDropCd=Math.max(0,e.fireDropCd-dt);
-        const under=Math.abs(pcx-ecx)<34 && player.y>e.y+e.h-4;
-        if(under && e.fireDropCd<=0){
-          const flameDir=Math.sign(pcx-ecx)||player.face;
+        const playerX=pcx;
+        if(e.lastPlayerX===undefined) e.lastPlayerX=playerX;
+        const crossedRight=e.lastPlayerX<=e.x+e.w && playerX>e.x+e.w;
+        const crossedLeft=e.lastPlayerX>=e.x && playerX<e.x;
+        const crossedGargoyleEdge=(crossedRight||crossedLeft) && player.y>e.y+e.h-4;
+        if(crossedGargoyleEdge && e.fireDropCd<=0){
+          const flameDir=Math.sign(playerX-ecx)||player.face;
           eshots.push({x:ecx,y:e.floorY-18,vx:flameDir*42,vy:0,r:9,kind:'groundFlame',grav:0,life:4.2});
           e.fireDropCd=2.6; burst(ecx,e.floorY-5,'#ff7a28',8,45,.28,2);
         }
+        e.lastPlayerX=playerX;
         if(overlap(player,e) && !player.dead) hurtPlayer(1,ecx);
       }
     } else if(e.type==='crawler'||e.type==='fireSlug'){
