@@ -810,15 +810,14 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
 const shieldSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="#62cbd0" stroke="#1d5664" stroke-width="1.7"/><path d="M12 5v13M7 8h10" stroke="#dcfff5" stroke-width="2" stroke-linecap="square"/></svg>';
 const doubleJumpSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M4 21l8-8 8 8" fill="none" stroke="#8561b1" stroke-width="3" stroke-linejoin="miter"/></svg>';
 function castForceMissile(charged=false){
+    if(!charged || player.mana<25){ player.shootCd=0.08; return; }
     if(shots.length < 3){
-      const cost=25;
-      const powered=charged && player.mana>=cost;
-      if(powered) player.mana=Math.max(0,player.mana-cost);
-      shots.push({ x:player.x+player.w/2+player.face*(powered?21:17), y:player.y+8,
-                   vx:player.face*(powered?205:225), vy:0, r:powered?12:7,
-                   life:powered?1.9:1.6, force:true, charged:powered, damage:powered?3:1 });
-      player.shootCd=powered?0.55:0.42; player.shootAnimT=0.16; SFX.shoot();
-      burst(player.x+player.w/2+player.face*18,player.y+8,powered?'#a8f4ff':'#64dfff',powered?16:8,powered?95:65,.32,powered?4:2);
+      player.mana=Math.max(0,player.mana-25);
+      shots.push({ x:player.x+player.w/2+player.face*21, y:player.y+8,
+                   vx:player.face*205, vy:0, r:12,
+                   life:1.9, force:true, charged:true, damage:3 });
+      player.shootCd=0.55; player.shootAnimT=0.16; SFX.shoot();
+      burst(player.x+player.w/2+player.face*18,player.y+8,'#a8f4ff',16,95,.32,4);
     } else player.shootCd=0.08;
 }
 const attacks = [
@@ -1040,6 +1039,7 @@ var shieldEnabled = false;
 var forceMissileUnlocked = false;
 var forceChargeTime = 0;
 var forceCharging = false;
+var forceChargeFired = false;
 var cam = { x:0, y:0 };
 var player, level, shots, eshots, parts, cues, pickups;
 var boss = null, bossActive = false, bossDefeated = false, getTimer = 0;
@@ -1513,19 +1513,24 @@ function updatePlayer(dt){
   moveBody(player, dt, activeSolids());
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
 
-  // Force Missile charges while the shoot control is held. Releasing after
-  // the short charge window spends mana for a projectile with triple damage.
+  // Force Missile fires only after the shoot control has been held long enough.
+  // The charged shot launches automatically at the charge threshold.
   if(selectedAttack==='forceMissile' && forceMissileUnlocked && !player.shieldUp){
     if(I.shoot){
-      forceCharging=true;
-      forceChargeTime=Math.min(.85,forceChargeTime+dt);
-    }else if(forceCharging){
-      const charged=forceChargeTime>=.65;
-      castForceMissile(charged);
-      forceCharging=false; forceChargeTime=0;
+      if(!forceChargeFired){
+        forceCharging=true;
+        forceChargeTime=Math.min(.65,forceChargeTime+dt);
+        if(forceChargeTime>=.65){
+          castForceMissile(true);
+          forceChargeFired=true;
+          forceCharging=false;
+        }
+      }
+    }else{
+      forceCharging=false; forceChargeTime=0; forceChargeFired=false;
     }
   }else{
-    forceCharging=false; forceChargeTime=0;
+    forceCharging=false; forceChargeTime=0; forceChargeFired=false;
     // Other spells retain their normal press-and-fire behavior.
     if(I.shoot && player.shootCd<=0 && !player.shieldUp){
       attacks.find(attack=>attack.id===selectedAttack)?.cast();
