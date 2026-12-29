@@ -1204,12 +1204,12 @@ function buildStage(n){
     if(e.type==='stoneMonkey'){ e.homeX=e.x; e.attackT=1.2; e.jumpPhase=Math.random()*Math.PI*2; }
     if(e.type==='fireSlug'){ e.attackT=2.8+Math.random()*2.2; }
     if(e.type==='flameBat'){ e.perchX=e.x; e.perchY=e.y; e.alert=false; e.diveT=0; }
-    e.hp = e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='fireSlug'?3:(e.type==='wisp'?2:3)));
+    e.hp = e.type==='flameGargoyle'?14:(e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='fireSlug'?3:(e.type==='wisp'?2:3))));
     e.maxhp = e.hp;
     e.vx=0; e.vy=0; e.dir = (n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1)); e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
-    if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.hp=14; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
+    if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.y=e.floorY-e.h; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
     if(e.type==='charger'){ e.y = (n===5 ? L.floorY : 238)-e.h; }
   });
@@ -1649,6 +1649,7 @@ function updateEnemies(dt){
       // the gargoyle remains vulnerable through every later attack phase.
       if(e.phase==='dormant' && player.x>2220){ e.phase='rise'; e.phaseT=0; e.invulnerable=true; warningSound(); }
       if(e.phase!=='dormant'){
+        e.phaseT+=dt;
         const hover=e.hoverY, low=e.floorY-e.h-2, speed=82;
         if(e.phase==='rise'){
           e.y=Math.max(hover,e.y-78*dt);
@@ -1870,7 +1871,7 @@ function updateEnemies(dt){
     if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; }
     if(overlap(player, pk)){
       if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
-      else if(pk.kind==='forceChest'){ forceMissileUnlocked=true; selectAttack('forceMissile'); renderAttacks(); cue(pk.x,pk.y-12,'gem','#62dfff'); chime(); }
+      else if(pk.kind==='forceChest'){ forceMissileUnlocked=true; level.gargoyleRewardCollected=true; selectAttack('forceMissile'); renderAttacks(); cue(pk.x,pk.y-12,'gem','#62dfff'); chime(); }
       else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
       SFX.pickup(); pickups.splice(i,1);
     } else if(!pk.persistent && pk.t>14) pickups.splice(i,1);
@@ -2995,7 +2996,7 @@ function frame(ts){
     }
     updateEnemies(dt); updateShots(dt); updateParts(dt);
     // portal
-    if(level.portal && overlap(player, level.portal)){
+    if(level.portal && overlap(player, level.portal) && (stageNum!==5 || level.gargoyleRewardCollected)){
       if(stageNum===1){ startStage(2); }
       else if(stageNum===2){ startStage(3); }
       else { state='clear'; stateAdvance=false; SFX.clear(); }
