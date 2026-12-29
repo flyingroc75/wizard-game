@@ -1035,7 +1035,27 @@ function buildStage(n){
   shots=[]; eshots=[]; parts=[]; cues=[]; pickups=[];
   boss=null; bossActive=false; bossDefeated=false; getTimer=0; stageTime=0;
   var L;
-  if(n===2){
+  if(n===5){
+    L = { name:'FIRE STAGE', sub:'VOLCANIC ENTRANCE', worldW:2880, worldH:405, floorY:373, theme:'fire', platformStyle:'classicStone',
+      solids:[
+        S(0,373,540,32), S(620,373,560,32), S(1260,373,600,32),
+        S(1940,373,520,32), S(2540,373,340,32),
+        // Broken basalt shelves and stepping stones create varied but readable routes.
+        S(430,310,82,63), S(1070,300,82,73), S(1740,315,82,58),
+        S(2320,300,82,73),
+        ledge(170,320,92), ledge(300,270,92),
+        ledge(690,315,92), ledge(820,270,92), ledge(950,225,92),
+        ledge(1300,320,92), ledge(1430,270,92), ledge(1560,225,92),
+        ledge(1980,320,92), ledge(2110,270,92), ledge(2240,225,92),
+        ledge(2600,320,92), ledge(2720,270,92),
+        S(-16,0,16,405), S(2864,0,16,405)
+      ],
+      // These are the damaging Molten Lava pools, using the existing spike collision rules.
+      spikes:[ S(540,363,80,10), S(1180,363,80,10), S(1860,363,80,10), S(2460,363,80,10) ],
+      enemies:[], traps:[], turrets:[], gates:[], bossX:0, gateX:0,
+      portal:{x:2780,y:286,w:36,h:64}, start:{x:40,y:335}
+    };
+  } else if(n===2){
     L = { name:'STAGE 1', sub:'THE VERDANT GARDEN · ROOM 2', worldW:2880, worldH:405, floorY:373, theme:'garden', platformStyle:'grassEarth',
       solids:[
         S(0,373,430,32), S(500,373,430,32), S(1000,373,420,32),
@@ -1811,7 +1831,7 @@ function templeArch(x,y,w,h,color,edge){
 
 }
 function drawBG(){
-  var garden=level.theme==='garden', cave=level.theme==='cave', sky=garden?['#102b43','#17445a','#246477','#397d82']:cave?['#101f32','#152d40','#1d3d4b','#254d55']:['#735c87','#bb7c8a','#e5a080','#f1c393'];
+  var garden=level.theme==='garden', cave=level.theme==='cave', fire=level.theme==='fire', sky=garden?['#102b43','#17445a','#246477','#397d82']:cave?['#101f32','#152d40','#1d3d4b','#254d55']:fire?['#1b1018','#38202a','#62302a','#8b4028']:['#735c87','#bb7c8a','#e5a080','#f1c393'];
   for(var y=0;y<VH;y+=4){R(0,y,VW,4,sky[Math.min(3,Math.floor(y/55))]);}
   if(garden){
     // Cool blue-green garden: layered distant canopy, leafy boughs and ivy-covered arches.
@@ -1836,6 +1856,31 @@ function drawBG(){
       else {R(fx,214,3,3,'#e9d58a');}
     }
     R(0,229,VW,2,'#285a55');
+  } else if(fire){
+    // Volcanic skyline: layered caldera ridges, glowing lava seams and drifting embers.
+    for(var i=-1;i<VW/150+2;i++){
+      var fx=i*150-Math.round(cam.x*.12)%150;
+      mountain(fx,168+(i%3)*13,190,100,'#382b38');
+      R(fx+24,150+(i%3)*13,7,23,'#1c1724');
+      R(fx+35,159+(i%3)*13,4,15,'#f05a27');
+      R(fx+36,164+(i%3)*13,2,17,'#ffad42');
+    }
+    for(var v=0;v<VW/94+2;v++){
+      var vx=(v*94-Math.round(cam.x*.27))%(VW+94); if(vx<0)vx+=VW+94; vx-=47;
+      R(vx,205,22,25,'#4b3032'); R(vx+4,210,14,17,'#6a352b');
+      R(vx+9,214,5,12,'#ed5b25'); R(vx+10,216,2,9,'#ffb347');
+    }
+    // Smoke columns and glowing ash drift at different parallax speeds.
+    for(var a=0;a<9;a++){
+      var ax=(a*83-Math.round(cam.x*.18)+VW+83)%(VW+83);
+      R(ax,55+(a*29)%70,8,22,'#302632'); R(ax+4,43+(a*29)%70,13,18,'#392a35');
+      R(ax+8,35+(a*29)%70,17,12,'#46303a');
+    }
+    for(var e=0;e<22;e++){
+      var ex=(e*61-Math.round(cam.x*.36)+Math.floor(runTime*7*(e%3+1)))%(VW+61);
+      R(ex,52+(e*37)%150,2,2,e%4===0?'#ffcf68':'#e75a2b');
+    }
+    R(0,228,VW,3,'#6d3428');
   } else if(!cave){
     // A stepped sun and horizontal cloud ribbons keep the entire scene on the pixel grid.
     R(365,37,26,4,'#f5d7aa');R(359,41,38,20,'#f5d7aa');R(365,61,26,4,'#f5d7aa');
@@ -2201,6 +2246,17 @@ function drawSolids(){
   // spikes — broken stone shards (cyan-tipped in the vault)
   level.spikes.forEach(function(s){
     var x = s.x-cam.x;
+    if(level.theme==='fire'){
+      // Molten lava hazard: dark basalt lip with a rippling orange-yellow surface.
+      R(x,s.y+6,s.w,6,'#291a22'); R(x,s.y+4,s.w,3,'#a93620');
+      for(var li=0;li<s.w;li+=12){
+        var wave=Math.sin(runTime*5+li*.13)*2;
+        R(x+li,s.y+2+wave,8,4,'#f15a24');
+        R(x+li+2,s.y+1+wave,4,2,'#ffb347');
+        R(x+li+4,s.y+3+wave,3,2,'#ffe17a');
+      }
+      return;
+    }
     for(var i=0;i<s.w;i+=10){
       ctx.fillStyle='#718796'; ctx.beginPath(); ctx.moveTo(x+i, s.y+10); ctx.lineTo(x+i+5, s.y); ctx.lineTo(x+i+10, s.y+10); ctx.fill();
       ctx.fillStyle='#405767'; ctx.beginPath(); ctx.moveTo(x+i+5, s.y+10); ctx.lineTo(x+i+5, s.y); ctx.lineTo(x+i+10, s.y+10); ctx.fill();
@@ -2723,7 +2779,7 @@ function drawOver(){
   ctx.fillStyle='rgba(20,4,10,0.7)'; ctx.fillRect(0,0,VW,VH);
   centerPanel();
   txt('GAME OVER', 158, 100, 16, '#ff5a76');
-  txt(stageNum===3 ? 'THE RUINS CLAIM ANOTHER WIZARD…' : stageNum===4 ? 'THE VAULT GOES DARK…' : 'THE GARDEN FALLS QUIET…', 96, 132, 8, '#fff');
+  txt(stageNum===3 ? 'THE RUINS CLAIM ANOTHER WIZARD…' : stageNum===4 ? 'THE VAULT GOES DARK…' : stageNum===5 ? 'THE VOLCANO CLAIMS ANOTHER WIZARD…' : 'THE GARDEN FALLS QUIET…', 96, 132, 8, '#fff');
   if(Math.floor(runTime*2)%2===0) txt('PRESS ENTER / TAP TO RETRY ' + level.name, 92, 168, 8, '#ffd76a');
   ctx.restore();
 }
@@ -2824,7 +2880,7 @@ level = buildStage(1); player = newPlayer(40,200);
 // Direct stage launch for playtesting: append ?stage=2 to open Twilight Ruins.
 var launchParams = new URLSearchParams(window.location.search);
 var launchStage = Number(launchParams.get('stage'));
-if (launchStage >= 1 && launchStage <= 4) { if(launchStage===4) unlockShield(); startStage(launchStage); }
+if (launchStage >= 1 && launchStage <= 5) { if(launchStage===4) unlockShield(); startStage(launchStage); }
 if (launchParams.get('stage')==='select') { unlockShield(); selectedElement=null; state='stageSelect'; }
 requestAnimationFrame(frame);
 
