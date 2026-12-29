@@ -809,20 +809,8 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
 // Register spells once; locked abilities stay visible but cannot be selected.
 const shieldSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="#62cbd0" stroke="#1d5664" stroke-width="1.7"/><path d="M12 5v13M7 8h10" stroke="#dcfff5" stroke-width="2" stroke-linecap="square"/></svg>';
 const doubleJumpSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M4 21l8-8 8 8" fill="none" stroke="#8561b1" stroke-width="3" stroke-linejoin="miter"/></svg>';
-function castForceMissile(charged=false){
-    if(!charged || player.mana<20){ player.shootCd=0.08; return; }
-    if(shots.length < 3){
-      player.mana=Math.max(0,player.mana-20);
-      shots.push({ x:player.x+player.w/2+player.face*21, y:player.y+8,
-                   vx:player.face*205, vy:0, r:12,
-                   life:1.9, force:true, charged:true, damage:3 });
-      player.shootCd=0.55; player.shootAnimT=0.16; SFX.shoot();
-      burst(player.x+player.w/2+player.face*18,player.y+8,'#a8f4ff',16,95,.32,4);
-    } else player.shootCd=0.08;
-}
 const attacks = [
-  { id:'missile', name:'Magic Missile', icon:'assets/magic-missile-option1.png', unlocked:()=>true, cast:castMagicMissile },
-  { id:'forceMissile', name:'Force Missile', symbol:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h8M8 7l5 5-5 5M13 5l8 7-8 7" fill="none" stroke="#62dfff" stroke-width="2.5" stroke-linecap="square"/></svg>', unlocked:()=>forceMissileUnlocked, cast:castForceMissile }
+  { id:'missile', name:'Magic Missile', icon:'assets/magic-missile-option1.png', unlocked:()=>true, cast:castMagicMissile }
 ];
 const spellOptions = [
   ...attacks,
@@ -1036,10 +1024,6 @@ for(const button of stageHotspots) button.addEventListener('click',()=>chooseEle
 document.getElementById('stageBack').addEventListener('click',leaveStageMap);
 var shieldUnlocked = false;
 var shieldEnabled = false;
-var forceMissileUnlocked = false;
-var forceChargeTime = 0;
-var forceCharging = false;
-var forceChargeReady = false;
 var cam = { x:0, y:0 };
 var player, level, shots, eshots, parts, cues, pickups;
 var boss = null, bossActive = false, bossDefeated = false, getTimer = 0;
@@ -1513,28 +1497,9 @@ function updatePlayer(dt){
   moveBody(player, dt, activeSolids());
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
 
-  // Hold Shoot to charge. Release after the charge completes, then press
-  // Shoot again to launch the powered Force Missile.
-  if(selectedAttack==='forceMissile' && forceMissileUnlocked && !player.shieldUp){
-    if(forceChargeReady){
-      if(I.shoot && player.shootCd<=0){
-        castForceMissile(true);
-        forceChargeReady=false; forceChargeTime=0; forceCharging=false;
-      }
-    }else if(I.shoot){
-      forceCharging=true;
-      forceChargeTime=Math.min(.65,forceChargeTime+dt);
-    }else if(forceCharging){
-      forceCharging=false;
-      if(forceChargeTime>=.65) forceChargeReady=true;
-      else forceChargeTime=0;
-    }
-  }else{
-    forceCharging=false; forceChargeTime=0; forceChargeReady=false;
-    // Other spells retain their normal press-and-fire behavior.
-    if(I.shoot && player.shootCd<=0 && !player.shieldUp){
-      attacks.find(attack=>attack.id===selectedAttack)?.cast();
-    }
+  // Regular Magic Missile is the only attack for now.
+  if(I.shoot && player.shootCd<=0 && !player.shieldUp){
+    attacks.find(attack=>attack.id===selectedAttack)?.cast();
   }
 
   // spikes
@@ -1651,7 +1616,7 @@ function killEnemy(e){
     chime(); cue(e.x+12, e.y-20, 'arrow', '#ffd76a'); shake=3;
   }
   if(e.type==='charger') pickups.push({x:e.x+9,y:e.y,w:8,h:10,kind:'mana',vy:-60,t:0});
-  else if(e.type==='flameGargoyle') pickups.push({x:e.x+e.w/2-12,y:level.floorY-24,w:24,h:22,kind:'forceChest',vy:0,t:0,persistent:true});
+  else if(e.type==='flameGargoyle') level.gargoyleDefeated=true;
   else maybeDrop(e.x+e.w/2, e.y);
 }
 function maybeDrop(x,y){
@@ -1878,8 +1843,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = (pk.kind==='heart'||pk.kind==='forceChest')?24:8;
-    var pickupH = pk.kind==='forceChest'?22:(pk.kind==='heart'?14:10);
+    var pickupW = pk.kind==='heart'?16:8;
+    var pickupH = pk.kind==='heart'?14:10;
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -1895,7 +1860,6 @@ function updateEnemies(dt){
     if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; }
     if(overlap(player, pk)){
       if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
-      else if(pk.kind==='forceChest'){ forceMissileUnlocked=true; level.gargoyleRewardCollected=true; selectAttack('forceMissile'); renderAttacks(); cue(pk.x,pk.y-12,'gem','#62dfff'); chime(); }
       else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
       SFX.pickup(); pickups.splice(i,1);
     } else if(!pk.persistent && pk.t>14) pickups.splice(i,1);
@@ -2806,7 +2770,6 @@ function drawShots(){
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
-    else if(pk.kind==='forceChest'){ R(x,pk.y+bob+5,24,15,'#6b321e');R(x+1,pk.y+bob+3,22,4,'#d98a35');R(x+10,pk.y+bob+7,4,7,'#ffd76a');R(x+2,pk.y+bob+18,20,2,'#291a22'); }
     else { var mana=SPR.manaDrop; if(mana && mana.complete && mana.naturalWidth) ctx.drawImage(mana,x-2,pk.y+bob-2,20,18); }
   });
   parts.forEach(function(p){
@@ -3027,7 +2990,7 @@ function frame(ts){
     }
     updateEnemies(dt); updateShots(dt); updateParts(dt);
     // portal
-    if(level.portal && overlap(player, level.portal) && (stageNum!==5 || level.gargoyleRewardCollected)){
+    if(level.portal && overlap(player, level.portal) && (stageNum!==5 || level.gargoyleDefeated)){
       if(stageNum===1){ startStage(2); }
       else if(stageNum===2){ startStage(3); }
       else { state='clear'; stateAdvance=false; SFX.clear(); }
