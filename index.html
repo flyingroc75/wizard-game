@@ -1665,16 +1665,15 @@ function updateEnemies(dt){
         }
         // Drop ground fire only when the Wizard crosses completely past
         // either horizontal edge of the gargoyle sprite while below it.
-        e.fireDropCd=Math.max(0,e.fireDropCd-dt);
         const playerX=pcx;
         if(e.lastPlayerX===undefined) e.lastPlayerX=playerX;
         const crossedRight=e.lastPlayerX<=e.x+e.w && playerX>e.x+e.w;
         const crossedLeft=e.lastPlayerX>=e.x && playerX<e.x;
         const crossedGargoyleEdge=(crossedRight||crossedLeft) && player.y>e.y+e.h-4;
-        if(crossedGargoyleEdge && e.fireDropCd<=0){
+        if(crossedGargoyleEdge){
           const flameDir=Math.sign(playerX-ecx)||player.face;
           eshots.push({x:ecx,y:e.floorY-18,vx:flameDir*18,vy:0,r:9,kind:'groundFlame',grav:0,life:7});
-          e.fireDropCd=2.6; burst(ecx,e.floorY-5,'#ff7a28',8,45,.28,2);
+          burst(ecx,e.floorY-5,'#ff7a28',8,45,.28,2);
         }
         e.lastPlayerX=playerX;
         if(overlap(player,e) && !player.dead) hurtPlayer(1,ecx);
