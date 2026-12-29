@@ -1039,7 +1039,7 @@ var shieldEnabled = false;
 var forceMissileUnlocked = false;
 var forceChargeTime = 0;
 var forceCharging = false;
-var forceChargeFired = false;
+var forceChargeReady = false;
 var cam = { x:0, y:0 };
 var player, level, shots, eshots, parts, cues, pickups;
 var boss = null, bossActive = false, bossDefeated = false, getTimer = 0;
@@ -1513,24 +1513,24 @@ function updatePlayer(dt){
   moveBody(player, dt, activeSolids());
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
 
-  // Force Missile fires only after the shoot control has been held long enough.
-  // The charged shot launches automatically at the charge threshold.
+  // Hold Shoot to charge. Release after the charge completes, then press
+  // Shoot again to launch the powered Force Missile.
   if(selectedAttack==='forceMissile' && forceMissileUnlocked && !player.shieldUp){
-    if(I.shoot){
-      if(!forceChargeFired){
-        forceCharging=true;
-        forceChargeTime=Math.min(.65,forceChargeTime+dt);
-        if(forceChargeTime>=.65){
-          castForceMissile(true);
-          forceChargeFired=true;
-          forceCharging=false;
-        }
+    if(forceChargeReady){
+      if(I.shoot && player.shootCd<=0){
+        castForceMissile(true);
+        forceChargeReady=false; forceChargeTime=0; forceCharging=false;
       }
-    }else{
-      forceCharging=false; forceChargeTime=0; forceChargeFired=false;
+    }else if(I.shoot){
+      forceCharging=true;
+      forceChargeTime=Math.min(.65,forceChargeTime+dt);
+    }else if(forceCharging){
+      forceCharging=false;
+      if(forceChargeTime>=.65) forceChargeReady=true;
+      else forceChargeTime=0;
     }
   }else{
-    forceCharging=false; forceChargeTime=0; forceChargeFired=false;
+    forceCharging=false; forceChargeTime=0; forceChargeReady=false;
     // Other spells retain their normal press-and-fire behavior.
     if(I.shoot && player.shootCd<=0 && !player.shieldUp){
       attacks.find(attack=>attack.id===selectedAttack)?.cast();
