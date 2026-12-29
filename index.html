@@ -1521,7 +1521,7 @@ function updatePlayer(dt){
       forceChargeTime=Math.min(.85,forceChargeTime+dt);
     }else if(forceCharging){
       const charged=forceChargeTime>=.65;
-      if(player.shootCd<=0) castForceMissile(charged);
+      castForceMissile(charged);
       forceCharging=false; forceChargeTime=0;
     }
   }else{
