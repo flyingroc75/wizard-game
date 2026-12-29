@@ -1622,7 +1622,7 @@ function updateEnemies(dt){
       if(e.hitWall) e.dir *= -1;
       if(e.type==='fireSlug'){
         e.attackT-=dt;
-        if(e.attackT<=0 && Math.abs(pcx-ecx)<150 && !player.dead){
+        if(e.attackT<=0 && !player.dead){
           e.attackT=3.8+Math.random()*2.4;
           // Slower rock with a noticeably higher, longer lob.
           const dx=clamp(pcx-ecx,-115,115), flight=1.1, grav=680;
