@@ -1669,7 +1669,10 @@ function updateEnemies(dt){
         if(e.lastPlayerX===undefined) e.lastPlayerX=playerX;
         const crossedRight=e.lastPlayerX<=e.x+e.w && playerX>e.x+e.w;
         const crossedLeft=e.lastPlayerX>=e.x && playerX<e.x;
-        const crossedGargoyleEdge=(crossedRight||crossedLeft) && player.y>e.y+e.h-4;
+        // Every qualifying edge crossing spawns a ground flame immediately.
+        // No timer or cooldown: the Wizard can trigger another on the next pass.
+        const wizardIsUnderGargoyle=player.y+player.h>e.y+e.h;
+        const crossedGargoyleEdge=(crossedRight||crossedLeft) && wizardIsUnderGargoyle;
         if(crossedGargoyleEdge){
           const flameDir=Math.sign(playerX-ecx)||player.face;
           eshots.push({x:ecx,y:e.floorY-18,vx:flameDir*18,vy:0,r:9,kind:'groundFlame',grav:0,life:7});
