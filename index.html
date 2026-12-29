@@ -1548,11 +1548,26 @@ function updateShots(dt){
   // enemy shots
   for(i=eshots.length-1;i>=0;i--){
     var p = eshots[i];
+    var previousY = p.y;
     p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt;
     var dead = p.y > (level.worldH||VH)+20;
+    // Fire Slug rocks can settle on top of raised slabs; other rocks pass through them.
+    if(!dead && p.fire && level.theme==='fire' && p.kind==='rock' && p.vy>0){
+      var fireSolids = activeSolids();
+      for(var fs=0;fs<fireSolids.length;fs++){
+        var slab=fireSolids[fs];
+        if(slab.oneWay && p.x>=slab.x && p.x<=slab.x+slab.w && previousY+p.r<=slab.y && p.y+p.r>=slab.y){
+          dead=true;
+          level.spikes.push({x:clamp(p.x-9,slab.x,slab.x+slab.w-18),y:slab.y-8,w:18,h:8,fireT:2.8});
+          burst(p.x,slab.y-8,'#ff7a28',12,84,.36,3,240);
+          tone(105,40,.16,'triangle',.14);
+          break;
+        }
+      }
+    }
     // Stone Monkey rocks pass through raised stone slabs and ledges in every stage,
     // but still land when they reach the main ground surface.
-    if(p.kind==='rock' && p.y+p.r>=level.floorY && p.vy>0){
+    if(!dead && p.kind==='rock' && p.y+p.r>=level.floorY && p.vy>0){
       dead=true;
       if(p.fire && level.theme==='fire'){
         // A Fire Slug rock leaves a brief burning patch where it lands.
