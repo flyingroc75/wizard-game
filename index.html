@@ -809,8 +809,17 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
 // Register spells once; locked abilities stay visible but cannot be selected.
 const shieldSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z" fill="#62cbd0" stroke="#1d5664" stroke-width="1.7"/><path d="M12 5v13M7 8h10" stroke="#dcfff5" stroke-width="2" stroke-linecap="square"/></svg>';
 const doubleJumpSymbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M4 21l8-8 8 8" fill="none" stroke="#8561b1" stroke-width="3" stroke-linejoin="miter"/></svg>';
+function castForceMissile(){
+    if(shots.length < 3){
+      shots.push({ x:player.x+player.w/2+player.face*17, y:player.y+8,
+                   vx:player.face*225, vy:0, r:7, life:1.6, force:true, damage:2 });
+      player.shootCd=0.42; player.shootAnimT=0.16; SFX.shoot();
+      burst(player.x+player.w/2+player.face*18,player.y+8,'#64dfff',8,65,.24,2);
+    } else player.shootCd=0.08;
+}
 const attacks = [
-  { id:'missile', name:'Magic Missile', icon:'assets/magic-missile-option1.png', unlocked:()=>true, cast:castMagicMissile }
+  { id:'missile', name:'Magic Missile', icon:'assets/magic-missile-option1.png', unlocked:()=>true, cast:castMagicMissile },
+  { id:'forceMissile', name:'Force Missile', symbol:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h8M8 7l5 5-5 5M13 5l8 7-8 7" fill="none" stroke="#62dfff" stroke-width="2.5" stroke-linecap="square"/></svg>', unlocked:()=>forceMissileUnlocked, cast:castForceMissile }
 ];
 const spellOptions = [
   ...attacks,
@@ -1024,6 +1033,7 @@ for(const button of stageHotspots) button.addEventListener('click',()=>chooseEle
 document.getElementById('stageBack').addEventListener('click',leaveStageMap);
 var shieldUnlocked = false;
 var shieldEnabled = false;
+var forceMissileUnlocked = false;
 var cam = { x:0, y:0 };
 var player, level, shots, eshots, parts, cues, pickups;
 var boss = null, bossActive = false, bossDefeated = false, getTimer = 0;
@@ -1062,7 +1072,8 @@ function buildStage(n){
         {type:'fireSlug',x:546,y:0,floorY:293},
         {type:'fireSlug',x:656,y:0,floorY:317},
         {type:'flameBat',x:545,y:305},
-        {type:'flameBat',x:644,y:329}
+        {type:'flameBat',x:644,y:329},
+        {type:'flameGargoyle',x:2500,y:0}
       ], traps:[], turrets:[], gates:[], bossX:0, gateX:0,
       portal:{x:2780,y:286,w:36,h:64}, start:{x:40,y:335}
     };
@@ -1198,6 +1209,7 @@ function buildStage(n){
     e.vx=0; e.vy=0; e.dir = (n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1)); e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
+    if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.hp=14; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
     if(e.type==='charger'){ e.y = (n===5 ? L.floorY : 238)-e.h; }
   });
@@ -1531,10 +1543,12 @@ function updateShots(dt){
     // enemies
     if(!kill){ for(j=0;j<level.enemies.length;j++){ var e=level.enemies[j]; if(e.dead) continue;
       if(s.x>e.x && s.x<e.x+e.w && s.y>e.y && s.y<e.y+e.h){
-        if(e.type==='charger' && e.state!=='stunned'){
+        if(e.type==='flameGargoyle' && e.invulnerable){ SFX.clang(); burst(s.x,s.y,'#ff9b42',5,65,.22,2); }
+        else if(e.type==='charger' && e.state!=='stunned'){
           SFX.clang(); burst(s.x,s.y,'#e8ecf7',4,60,0.2,1); cue(e.x-4, e.y-12, 'shield', '#dfe6ff');
         } else {
-          e.hp--; e.flash=1; SFX.hit(); burst(s.x,s.y,'#cdb2ff',6,80,0.3,2);
+          e.hp-=(s.damage||1); e.flash=1; SFX.hit(); burst(s.x,s.y,s.force?'#62dfff':'#cdb2ff',s.force?10:6,s.force?105:80,0.3,s.force?3:2);
+          if(s.force && e.type!=='flameGargoyle') e.x+=Math.sign(s.vx)*14;
           if(e.hp<=0) killEnemy(e);
         }
         kill=true; break;
@@ -1552,7 +1566,9 @@ function updateShots(dt){
   for(i=eshots.length-1;i>=0;i--){
     var p = eshots[i];
     var previousY = p.y;
-    p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+    if(p.life!==undefined){ p.life-=dt; if(p.life<=0){ eshots.splice(i,1); continue; } }
+    if(p.kind==='groundFlame'){ p.x+=p.vx*dt; p.y=level.floorY-18; }
+    else { p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt; }
     var dead = p.y > (level.worldH||VH)+20;
     // Fire Slug rocks can settle on top of raised slabs; other rocks pass through them.
     if(!dead && p.fire && level.theme==='fire' && p.kind==='rock' && p.vy>0){
@@ -1595,7 +1611,8 @@ function updateShots(dt){
       if(p.x>b2.x && p.x<b2.x+b2.w && p.y>b2.y && p.y<b2.y+b2.h){ dead=true; burst(p.x,p.y,'#ffb0a0',4,50,0.25,2); break; } } }
     // player
     if(!dead && !player.dead){
-      var pb = { x:p.x-p.r, y:p.y-p.r, w:p.r*2, h:p.r*2 };
+      var pb = { x:p.x-p.r, y:p.y-p.r, w:p.r*2, h:p.kind==='groundFlame'?28:p.r*2 };
+      if(p.kind==='groundFlame') pb.y=p.y-24;
       if(overlap(pb, player)){ hurtPlayer(1, p.x); dead=true; }
     }
     if(dead) eshots.splice(i,1);
@@ -1610,6 +1627,7 @@ function killEnemy(e){
     chime(); cue(e.x+12, e.y-20, 'arrow', '#ffd76a'); shake=3;
   }
   if(e.type==='charger') pickups.push({x:e.x+9,y:e.y,w:8,h:10,kind:'mana',vy:-60,t:0});
+  else if(e.type==='flameGargoyle') pickups.push({x:e.x+e.w/2-12,y:level.floorY-24,w:24,h:22,kind:'forceChest',vy:0,t:0,persistent:true});
   else maybeDrop(e.x+e.w/2, e.y);
 }
 function maybeDrop(x,y){
@@ -1626,7 +1644,47 @@ function updateEnemies(dt){
     if(e.dead) return;
     e.t += dt; e.stateT += dt; e.flash = Math.max(0, e.flash-dt*8);
     var pcx = player.x+player.w/2, ecx = e.x+e.w/2;
-    if(e.type==='crawler'||e.type==='fireSlug'){
+    if(e.type==='flameGargoyle'){
+      // The initial climb alone is invulnerable. Once it reaches hover height,
+      // the gargoyle remains vulnerable through every later attack phase.
+      if(e.phase==='dormant' && player.x>2220){ e.phase='rise'; e.phaseT=0; e.invulnerable=true; warningSound(); }
+      if(e.phase!=='dormant'){
+        const hover=e.hoverY, low=e.floorY-e.h-2, speed=82;
+        if(e.phase==='rise'){
+          e.y=Math.max(hover,e.y-78*dt);
+          if(e.y<=hover){ e.phase='cross'; e.invulnerable=false; e.targetX=e.x<2580?2640:2320; e.dir=e.targetX>e.x?1:-1; e.phaseT=0; }
+        } else if(e.phase==='cross'){
+          e.x+=e.dir*speed*dt;
+          if((e.dir>0 && e.x>=e.targetX)||(e.dir<0 && e.x<=e.targetX)){
+            e.x=e.targetX; e.phase='descend'; e.phaseT=0;
+          }
+        } else if(e.phase==='descend'){
+          e.y=Math.min(low,e.y+145*dt);
+          if(e.y>=low){ e.phase='fire'; e.phaseT=0; }
+        } else if(e.phase==='fire'){
+          if(!e.fired){
+            const dx=pcx-ecx, dy=(player.y+player.h*.45)-(e.y+e.h*.55);
+            const flight=clamp(Math.abs(dx)/150,.65,1.05), grav=520;
+            eshots.push({x:ecx,y:e.y+e.h*.58,vx:dx/flight,vy:dy/flight-grav*flight/2,r:7,kind:'gargoyleFireball',grav:grav,life:4});
+            e.fired=true; SFX.shoot(); warningSound();
+          }
+          if(e.phaseT>.65){ e.phase='riseAgain'; e.phaseT=0; }
+        } else if(e.phase==='riseAgain'){
+          e.y=Math.max(hover,e.y-145*dt);
+          if(e.y<=hover){ e.phase='cross'; e.phaseT=0; e.targetX=e.x>2450?2320:2640; e.dir=e.targetX>e.x?1:-1; e.fired=false; }
+        }
+        // If the Wizard passes underneath, drop a single slow ground flame
+        // that moves toward the Wizard without leaving a damaging trail.
+        e.fireDropCd=Math.max(0,e.fireDropCd-dt);
+        const under=Math.abs(pcx-ecx)<34 && player.y>e.y+e.h-4;
+        if(under && e.fireDropCd<=0){
+          const flameDir=Math.sign(pcx-ecx)||player.face;
+          eshots.push({x:ecx,y:e.floorY-18,vx:flameDir*42,vy:0,r:9,kind:'groundFlame',grav:0,life:4.2});
+          e.fireDropCd=2.6; burst(ecx,e.floorY-5,'#ff7a28',8,45,.28,2);
+        }
+        if(overlap(player,e) && !player.dead) hurtPlayer(1,ecx);
+      }
+    } else if(e.type==='crawler'||e.type==='fireSlug'){
       var crawlerSol=activeSolids();
       // Check the next step for floor support before moving, so creepers
       // reverse at platform edges instead of walking off them.
@@ -1795,8 +1853,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = pk.kind==='heart'?16:8;
-    var pickupH = pk.kind==='heart'?14:10;
+    var pickupW = (pk.kind==='heart'||pk.kind==='forceChest')?24:8;
+    var pickupH = pk.kind==='forceChest'?22:(pk.kind==='heart'?14:10);
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -1812,6 +1870,7 @@ function updateEnemies(dt){
     if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; }
     if(overlap(player, pk)){
       if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
+      else if(pk.kind==='forceChest'){ forceMissileUnlocked=true; selectAttack('forceMissile'); renderAttacks(); cue(pk.x,pk.y-12,'gem','#62dfff'); chime(); }
       else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
       SFX.pickup(); pickups.splice(i,1);
     } else if(!pk.persistent && pk.t>14) pickups.splice(i,1);
@@ -2488,7 +2547,20 @@ function drawEnemies(){
   level.enemies.forEach(function(e){
     if(e.dead) return; var x = e.x-cam.x; if(x<-50||x>VW+50) return;
     var fl = e.flash>0;
-    if(e.type==='stoneMonkey'){
+    if(e.type==='flameGargoyle'){
+      const gx=x+e.w/2, gy=e.y+e.h/2, flap=Math.sin(e.t*12)*5;
+      ctx.save(); ctx.translate(Math.round(gx),Math.round(gy));
+      ctx.fillStyle=fl?'#fff1d8':'#40303a';
+      ctx.beginPath();ctx.moveTo(-8,-5);ctx.lineTo(-28,-18-flap);ctx.lineTo(-24,5);ctx.lineTo(-8,8);ctx.fill();
+      ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(28,-18+flap);ctx.lineTo(24,5);ctx.lineTo(8,8);ctx.fill();
+      R(-13,-15,26,26,fl?'#fff':'#77717a'); R(-10,-19,20,9,fl?'#fff':'#aaa0a0');
+      R(-10,-22,5,8,'#77717a');R(5,-22,5,8,'#77717a');
+      R(-8,-7,5,3,'#ffb347');R(4,-7,5,3,'#ffb347');
+      R(-5,1,10,9,'#54232a');R(-3,3,6,4,'#ff792e');
+      R(-11,9,7,7,'#5d535d');R(4,9,7,7,'#5d535d'); ctx.restore();
+      if(e.invulnerable){ ctx.globalAlpha=.7; glyph('shield',x+e.w/2,e.y-10,'#ffb45c'); ctx.globalAlpha=1; }
+      R(x,e.y-7,e.w,3,'#3a0d18');R(x,e.y-7,e.w*(e.hp/e.maxhp),3,'#ff5a76');
+    } else if(e.type==='stoneMonkey'){
       const windingUp=e.attackT>0 && e.attackT<.18 && !player.dead && Math.abs(player.x+player.w/2-(e.x+e.w/2))<230;
       const poseH=drawStoneMonkey(x+e.w/2,e.y+e.h,e.dir,fl,e.t*3.1+e.jumpPhase,e.throwT||0,windingUp);
       if(e.hp<e.maxhp){ const barY=e.y+e.h-poseH-4; R(x,barY,e.w,3,'#3a0d18'); R(x,barY,e.w*(e.hp/e.maxhp),3,'#ff5a76'); }
@@ -2693,6 +2765,8 @@ function drawShots(){
     var x = p.x-cam.x;
     if(p.kind==='bolt'){ ctx.fillStyle='rgba(77,232,224,0.3)'; ctx.beginPath(); ctx.arc(x,p.y,6,0,Math.PI*2); ctx.fill(); R(x-2,p.y-2,4,4,'#4de8e0'); R(x-1,p.y-1,2,2,'#eafffd'); }
     else if(p.kind==='flame'){ drawFlameProj(x, p.y, p.vx); }
+    else if(p.kind==='gargoyleFireball'){ ctx.fillStyle='rgba(255,90,25,.28)';ctx.beginPath();ctx.arc(x,p.y,12,0,Math.PI*2);ctx.fill();R(x-5,p.y-5,10,10,'#ff6428');R(x-2,p.y-3,5,5,'#ffd36b'); }
+    else if(p.kind==='groundFlame'){ R(x-8,p.y-5,16,18,'#b8321f');R(x-6,p.y-10,12,13,'#ff6a24');R(x-3,p.y-15,7,10,'#ffb347');R(x-1,p.y-13,3,6,'#fff0a0'); }
     else if(p.kind==='rock'||p.kind==='roller') stoneBall(x,p.y,p.r);
     else if(p.kind==='arrow'){ var d = Math.sign(p.vx)||1; R(x-d*7, p.y-1, 12, 2, '#d9a05b'); R(x+d*4, p.y-2, 4, 4, '#e8ecf7'); R(x-d*8, p.y-3, 3, 2, '#4de8e0'); R(x-d*8, p.y+1, 3, 2, '#4de8e0'); }
     else if(p.kind==='wave'){ ctx.fillStyle='#a8a293'; ctx.beginPath(); ctx.arc(x, p.y+3, 7, Math.PI, Math.PI*2); ctx.fill(); R(x-6, p.y+2, 12, 3, '#718796'); }
@@ -2700,6 +2774,7 @@ function drawShots(){
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
+    else if(pk.kind==='forceChest'){ R(x,pk.y+bob+5,24,15,'#6b321e');R(x+1,pk.y+bob+3,22,4,'#d98a35');R(x+10,pk.y+bob+7,4,7,'#ffd76a');R(x+2,pk.y+bob+18,20,2,'#291a22'); }
     else { var mana=SPR.manaDrop; if(mana && mana.complete && mana.naturalWidth) ctx.drawImage(mana,x-2,pk.y+bob-2,20,18); }
   });
   parts.forEach(function(p){
