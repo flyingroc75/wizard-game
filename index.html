@@ -1556,8 +1556,20 @@ function updateShots(dt){
     var p = eshots[i];
     var previousY = p.y;
     if(p.life!==undefined){ p.life-=dt; if(p.life<=0){ eshots.splice(i,1); continue; } }
-    if(p.kind==='groundFlame'){ p.x+=p.vx*dt; p.y=level.floorY-18; }
-    else { p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt; }
+    if(p.kind==='groundFlame'){
+      p.x+=p.vx*dt;
+      if(!p.landed){
+        p.vy+=(p.grav||0)*dt;
+        p.y+=p.vy*dt;
+        if(p.y>=level.floorY-18){
+          p.y=level.floorY-18;
+          p.vy=0;
+          p.landed=true;
+        }
+      } else {
+        p.y=level.floorY-18;
+      }
+    } else { p.vy += (p.grav||0)*dt; p.x += p.vx*dt; p.y += p.vy*dt; }
     var dead = p.y > (level.worldH||VH)+20;
     // Fire Slug rocks can settle on top of raised slabs; other rocks pass through them.
     if(!dead && p.fire && level.theme==='fire' && p.kind==='rock' && p.vy>0){
@@ -1675,8 +1687,9 @@ function updateEnemies(dt){
         const crossedGargoyleEdge=(crossedRight||crossedLeft) && wizardIsUnderGargoyle;
         if(crossedGargoyleEdge){
           const flameDir=Math.sign(playerX-ecx)||player.face;
-          eshots.push({x:ecx,y:e.floorY-18,vx:flameDir*18,vy:0,r:9,kind:'groundFlame',grav:0,life:7});
-          burst(ecx,e.floorY-5,'#ff7a28',8,45,.28,2);
+          // Spawn at the Gargoyle's underside so the flame visibly falls to the floor.
+          eshots.push({x:ecx,y:e.y+e.h-2,vx:flameDir*18,vy:115,r:9,kind:'groundFlame',grav:520,life:7});
+          burst(ecx,e.y+e.h,'#ff7a28',8,45,.28,2);
         }
         e.lastPlayerX=playerX;
         if(overlap(player,e) && !player.dead) hurtPlayer(1,ecx);
