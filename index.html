@@ -1161,7 +1161,9 @@ function buildStage(n){
         {type:'flameBat',x:965,y:333},
         {type:'fireSlug',x:1080,y:0,floorY:267},
         {type:'flameBat',x:1145,y:340},
-        {type:'flameBat',x:1120,y:200},
+        {type:'flameBat',x:1120,y:2,triggerX:1120},
+        {type:'flameBat',x:1144,y:2,triggerX:1120},
+        {type:'flameBat',x:1168,y:2,triggerX:1120},
         {type:'flameGargoyle',x:2500,y:0}
       ], traps:[], turrets:[], gates:[], bossX:0, gateX:0,
       portal:{x:2780,y:286,w:36,h:64}, start:{x:40,y:335}
@@ -1858,7 +1860,7 @@ function updateEnemies(dt){
     } else if(e.type==='flameBat'){
       // The bat activates within its trigger range, then relentlessly pursues the Wizard.
       const batDx=pcx-ecx, batDy=(player.y+player.h/2)-(e.y+e.h/2);
-      const batInRange=Math.abs(batDx)<225 && Math.abs(batDy)<220 && !player.dead;
+      const batInRange=(e.triggerX!==undefined ? player.x+player.w>=e.triggerX : (Math.abs(batDx)<225 && Math.abs(batDy)<220)) && !player.dead;
       if(!e.alert && batInRange){
         e.alert=true; e.stateT=0; warningSound();
       }
