@@ -440,6 +440,7 @@
           <button type="button" data-debug-stage="2">Verdant Garden · Room 2</button>
           <button type="button" data-debug-stage="3">Twilight Ruins</button>
           <button type="button" data-debug-stage="4">The Sunken Vault</button>
+          <button type="button" id="debugStageMap">Stage Selection Map</button>
           <button type="button" data-debug-stage="5">Fire Stage · Volcanic Entrance</button>
         </div>
         <button type="button" class="debug-close" id="debugClose">Cancel</button>
@@ -999,6 +1000,19 @@ function debugJumpToStage(n){
   debugDialog.close();
   ac(); cv.focus({preventScroll:true});
 }
+function debugOpenStageMap(){
+  clearMenuInput();
+  spellOverlay.hidden=true;
+  for(const button of menuButtons) button.setAttribute('aria-expanded','false');
+  // Recreate the post-Golem stage selection, including the earned Shield.
+  state='intro'; syncStageMap();
+  startStage(3); unlockShield(); setShieldEnabled(true);
+  selectAttack('missile'); selectedElement=null; flashT=0;
+  state='stageSelect'; syncStageMap();
+  debugDialog.close(); clearMenuInput();
+  ac(); cv.focus({preventScroll:true});
+}
+document.getElementById('debugStageMap').addEventListener('click',debugOpenStageMap);
 debugButton.addEventListener('click',openDebugMenu);
 document.getElementById('debugClose').addEventListener('click',()=>debugDialog.close());
 for(const button of debugStages) button.addEventListener('click',()=>debugJumpToStage(Number(button.dataset.debugStage)));
