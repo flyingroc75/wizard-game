@@ -1671,7 +1671,7 @@ function updateEnemies(dt){
             eshots.push({x:ecx+flameDir*24,y:e.y+e.h-29,vx:flameDir*165,vy:0,r:7,kind:'gargoyleFireball',grav:0,life:4});
             e.fired=true; SFX.shoot(); warningSound();
           }
-          if(e.phaseT>.65){ e.phase='riseAgain'; e.phaseT=0; }
+          if(e.phaseT>.85){ e.phase='riseAgain'; e.phaseT=0; }
         } else if(e.phase==='riseAgain'){
           e.y=Math.max(hover,e.y-145*dt);
           if(e.y<=hover){ e.phase='cross'; e.phaseT=0; e.targetX=e.x>2450?2320:2640; e.dir=e.targetX>e.x?1:-1; e.fired=false; }
