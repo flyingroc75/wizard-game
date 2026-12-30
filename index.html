@@ -2461,7 +2461,7 @@ function drawSolids(){
     R(x+gt.w/2-1, gt.y+32, 2, 8, '#4de8e0');
   });
   // portal — a stone arch with a cyan rune ring, like the shield's face
-  if(level.portal){
+  if(level.portal && (stageNum!==5 || level.gargoyleDefeated)){
     var p = level.portal, x2 = p.x-cam.x, pulse = 0.6+0.4*Math.sin(runTime*4);
     ctx.fillStyle='rgba(77,232,224,'+(0.16*pulse)+')'; ctx.fillRect(x2-7, p.y-7, p.w+14, p.h+7);
     R(x2-3, p.y-4, 7, p.h+4, '#6d727c'); R(x2+p.w-4, p.y-4, 7, p.h+4, '#6d727c');
