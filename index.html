@@ -2932,29 +2932,24 @@ function centerPanel(){
   ctx.scale(scale,scale);
 }
 function drawTitle(){
-  // Keep the title screen in the real game world; the camera, not a separate
-  // enlarged portrait, frames the Wizard as the focal point.
   drawBGforTitle();
   centerPanel();
   R(54,30,372,164,'rgba(16,26,41,.91)');R(54,30,372,2,'#c9ad7c');R(54,192,372,2,'#c9ad7c');
   txt('WIZARD C',240,56,24,'#ffe2ad','center');
   txt('THE RUIN CHRONICLES',240,91,8,'#8ed4c1','center');
+  // Make the Wizard the title screen's clear visual focal point.
+  ctx.save();
+  ctx.translate(240,150); ctx.scale(1.6,1.6); ctx.translate(-240,-150);
+  drawWizard(233,137,{face:1,shooting:true});
+  ctx.restore();
   R(205,174,70,5,'#69798a');R(205,174,70,1,'#d4c6a3');
   R(130,214,220,24,'#172c3b');R(130,214,220,1,'#8ed4c1');R(130,237,220,1,'#8ed4c1');
   if(Math.floor(runTime*2)%2===0)txt('PRESS ENTER OR TAP TO START',240,223,8,'#ffe2ad','center');
   ctx.restore();
 }
 function drawBGforTitle(){
-  if(!level) { level = buildStage(1); player = newPlayer(level.start.x,level.start.y); }
-  // Match the Wizard-focused framing used for Verdant Garden Room 2.
-  const oldX=cam.x, oldY=cam.y;
-  cam.x=clamp(player.x+player.w/2-VW*0.34,0,Math.max(0,level.worldW-VW));
-  cam.y=clamp(player.y+player.h/2-VH*0.58,0,Math.max(0,(level.worldH||VH)-VH));
-  drawBG();
-  ctx.save(); ctx.translate(0,-Math.round(cam.y));
-  drawSolids(); drawEnemies(); drawPlayer();
-  ctx.restore();
-  cam.x=oldX; cam.y=oldY;
+  if(!level) { level = buildStage(1); player = newPlayer(40,200); }
+  drawBG(); drawSolids();
 }
 function drawMiniGolem(x,y){
   if(sprReady(SPR.golemGuard)){
