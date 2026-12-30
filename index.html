@@ -430,7 +430,7 @@
           <button id="btnMenu" type="button" aria-label="Spell menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="spellOverlay" disabled>MENU / P</button>
           <button id="btnFull" type="button" hidden>FULLSCREEN</button>
           <span id="installHint" role="status" hidden>For fullscreen in Safari, tap Share → Add to Home Screen → Open as Web App.</span>
-          <button id="btnRestart" type="button">RESTART STAGE</button>
+          <button id="btnRestart" type="button" aria-label="Refresh game page" title="Reload the latest game build">REFRESH</button>
         </div>
       </div>
       <dialog id="debugDialog" aria-labelledby="debugTitle">
@@ -933,7 +933,13 @@ touchMenuButton.addEventListener('touchstart',e=>{
 },{passive:false});
 spellOverlay.addEventListener('click',e=>{ if(e.target===spellOverlay) closeAttackMenu(); });
 document.getElementById('btnSound').addEventListener('click', function(){ soundOn=!soundOn; this.setAttribute('aria-pressed',String(soundOn)); this.textContent = soundOn?'SOUND: ON':'SOUND: OFF'; if(soundOn) ac(); });
-document.getElementById('btnRestart').addEventListener('click', function(){ if(state==='play'||state==='pause'){ ac(); startStage(stageNum, true); } });
+document.getElementById('btnRestart').addEventListener('click', function(){
+  // Refresh the entire document, including from a Home Screen web app.
+  // A fresh URL avoids reusing cached HTML and preserves direct stage links.
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', String(Date.now()));
+  window.location.replace(url.href);
+});
 
 function anyKey(){ stateAdvance = true; }
 var stateAdvance = false;
