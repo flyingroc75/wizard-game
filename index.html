@@ -1760,7 +1760,7 @@ function updateEnemies(dt){
     } else if(e.type==='flameBat'){
       // The bat activates within its trigger range, then relentlessly pursues the Wizard.
       const batDx=pcx-ecx, batDy=(player.y+player.h/2)-(e.y+e.h/2);
-      const batInRange=Math.abs(batDx)<225 && Math.abs(batDy)<110 && !player.dead;
+      const batInRange=Math.abs(batDx)<225 && Math.abs(batDy)<220 && !player.dead;
       if(!e.alert && batInRange){
         e.alert=true; e.stateT=0; warningSound();
       }
