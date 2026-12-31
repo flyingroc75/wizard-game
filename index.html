@@ -1142,9 +1142,9 @@ function buildStage(n){
       solids:[
         S(0,0,864,16),        // Ceiling; 80px drop-in opening beside right wall
         S(0,0,16,2160),       // Left wall
-        S(944,0,16,96),       // Right wall above the moved section
-        S(96,96,16,25),       // 25px-tall section moved left, leaving an 80px gap from the left wall
-        S(944,121,16,2039),   // Right wall below the moved section
+        S(944,0,16,96),       // Right wall above the horizontal extension
+        S(96,96,864,25),      // Solid wall extending left from the right wall; 80px gap from left wall
+        S(944,121,16,2023),   // Right wall continues below the extension
         S(0,2144,960,16)      // Bottom floor
       ],
       spikes:[], enemies:[], traps:[], turrets:[], gates:[],
