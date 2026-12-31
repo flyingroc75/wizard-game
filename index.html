@@ -1148,9 +1148,9 @@ function buildStage(n){
         ledge(1044,267,74),
         S(1155,224,80,149),
         // Three 50px stone steps, rising 32px each from the bottom floor toward the raised section.
-        ledge(1915,341,50),
-        ledge(1995,309,50),
-        ledge(2075,277,50),
+        {...ledge(1915,341,50),visualH:14},
+        {...ledge(1995,309,50),visualH:14},
+        {...ledge(2075,277,50),visualH:14},
         S(2135,224,80,149),
         S(-16,0,16,405), S(2864,0,16,405)
       ],
@@ -2446,13 +2446,13 @@ function drawFloor(left,right,y){
   }
   ctx.restore();
 }
-function stoneSlab(x,y,w,h,seed){
+function stoneSlab(x,y,w,h,seed,visualH){
   if(classicStoneSprite.complete && classicStoneSprite.naturalWidth){
     ctx.imageSmoothingEnabled = false;
     var tileW = w>120 ? 160 : w;
     for(var dx=0; dx<w; dx+=tileW){
       var dw=Math.min(tileW,w-dx);
-      ctx.drawImage(classicStoneSprite,0,0,160,30,x+dx,y-3,dw,dw*(30/160));
+      ctx.drawImage(classicStoneSprite,0,0,160,30,x+dx,y-3,dw,visualH||dw*(30/160));
     }
     return;
   }
@@ -2533,14 +2533,14 @@ function drawSolids(){
     var x = s.x-cam.x;
     if(level.theme==='garden' && level.platformStyle==='grassEarth' && s.oneWay){
       // Floating jump-through ledges in Verdant Garden use the Twilight Ruins stone platform.
-      stoneSlab(x,s.y,s.w,s.h,s.x);
+      stoneSlab(x,s.y,s.w,s.h,s.x,s.visualH);
     }
     else if(level.theme==='garden' && level.platformStyle==='grassEarth'){
       // Keep the garden soil-and-grass sprite for solid ground and raised floor sections.
       drawGrassEarthFloor(s.x,s.x+s.w,s.y);
     }
     else if(level.platformStyle==='grassEarth') grassEarthSlab(x,s.y,s.w,s.h,s.x);
-    else if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x);
+    else if(level.platformStyle==='classicStone') stoneSlab(x, s.y, s.w, s.h, s.x, s.visualH);
     // vines hanging off floating platforms
     if(s.h<=14){
       ctx.fillStyle='#2c4a26';
