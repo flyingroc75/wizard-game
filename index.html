@@ -2641,20 +2641,14 @@ function drawSolids(){
     enemyArt('sentry',x+9,t.y+t.h,1,t.flash>0);
     if(t.hp<t.maxhp){ R(x, t.y-6, 18, 3, '#3a0d18'); R(x, t.y-6, 18*(t.hp/t.maxhp), 3, '#ff5a76'); }
   });
-  // Direction sign beside the Volcanic Entrance floor opening: the route continues down.
+  // Simple downward arrow centered above the 80px floor opening.
   if(stageNum===5){
-    var signX=2748-cam.x;
-    if(signX>-30 && signX<VW+30){
-      // Wooden post and a dark, bronze-edged signboard.
-      R(signX+10,342,4,31,'#59351f'); R(signX+11,343,2,29,'#b9783c');
-      R(signX,320,25,20,'#3b2528'); R(signX+2,322,21,16,'#a96a35');
-      R(signX+4,324,17,12,'#33212a');
-      // Bright pixel arrow pointing down toward the hole.
-      R(signX+11,326,3,7,'#ffe17a');
-      R(signX+7,331,11,3,'#ffe17a');
-      R(signX+9,334,7,3,'#ffe17a');
-      R(signX+11,337,3,2,'#ffe17a');
-      R(signX+2,320,3,2,'#e8bd72'); R(signX+20,320,3,2,'#e8bd72');
+    var arrowX=2824-cam.x;
+    if(arrowX>-20 && arrowX<VW+20){
+      R(arrowX-2,326,4,17,'#ffe17a');
+      R(arrowX-5,338,10,4,'#ffe17a');
+      R(arrowX-8,342,16,4,'#ffe17a');
+      R(arrowX-5,346,10,4,'#ffe17a');
     }
   }
 }
