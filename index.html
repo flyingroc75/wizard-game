@@ -1178,7 +1178,8 @@ function buildStage(n){
         {type:'flameBat',x:829,y:2,triggerX:1150},
         {type:'flameBat',x:858,y:2,triggerX:1150},
         {type:'fireSlug',x:1674,y:0,floorY:224},
-        {type:'charger',x:1930,y:0,stationary:true},
+        {type:'charger',x:1930,y:0,stationary:true,initialDir:1},
+        {type:'charger',x:1596,y:0,stationary:true,initialDir:1},
         {type:'fireSlug',x:1929,y:0,floorY:336},
         {type:'fireSlug',x:2009,y:0,floorY:304},
         {type:'flameGargoyle',x:2500,y:0}
@@ -1314,7 +1315,7 @@ function buildStage(n){
     if(e.type==='flameBat'){ e.perchX=e.x; e.perchY=e.y; e.alert=false; e.diveT=0; }
     e.hp = e.type==='flameGargoyle'?14:(e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='fireSlug'?3:(e.type==='wisp'?2:3))));
     e.maxhp = e.hp;
-    e.vx=0; e.vy=0; e.dir = (n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1)); e.t = Math.random()*2;
+    e.vx=0; e.vy=0; e.dir = e.initialDir!==undefined ? e.initialDir : ((n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1))); e.t = Math.random()*2;
     e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.y=e.floorY-e.h; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
