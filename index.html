@@ -1383,7 +1383,7 @@ function moveBody(b, dt, solids){
   const feet=b.y+b.h;
   b.x += b.vx*dt;
   var i, s;
-  for(i=0;i<solids.length;i++){ s=solids[i]; if(b===player && s.oneWay) continue; if(overlap(b,s)){
+  for(i=0;i<solids.length;i++){ s=solids[i]; if((b===player || b.type==='charger') && s.oneWay) continue; if(overlap(b,s)){
     if(b.vx>0) b.x = s.x-b.w; else if(b.vx<0) b.x = s.x+s.w; b.vx=0; b.hitWall=true;
   }}
   b.y += b.vy*dt; b.onGround=false; b.onLedge=false;
