@@ -1742,7 +1742,7 @@ function killEnemy(e){
   else if(e.type==='flameGargoyle'){
     level.gargoyleDefeated=true;
     // The Gargoyle drops a chest; opening it releases a heart and a scroll.
-    pickups.push({x:e.x+e.w/2-9,y:e.y,w:18,h:14,kind:'chest',vy:-60,t:0,opened:false});
+    pickups.push({x:e.x+e.w/2-18,y:e.y,w:36,h:28,kind:'chest',vy:-60,t:0,opened:false});
   }
   else maybeDrop(e.x+e.w/2, e.y);
 }
@@ -1979,8 +1979,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?18:(pk.kind==='scroll'?12:8));
-    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?14:(pk.kind==='scroll'?12:10));
+    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?36:(pk.kind==='scroll'?12:8));
+    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?28:(pk.kind==='scroll'?12:10));
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -3015,14 +3015,18 @@ function drawShots(){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
     else if(pk.kind==='chest'){
+      ctx.save();
+      ctx.translate(x,pk.y+bob);
+      ctx.scale(2,2);
       if(pk.opened){
-        R(x+1,pk.y+bob+6,16,8,'#76502e'); R(x+2,pk.y+bob+7,14,6,'#bd8745');
-        R(x,pk.y+bob+3,18,4,'#8d5a2c'); R(x+1,pk.y+bob+2,16,2,'#d6a45d');
+        R(1,6,16,8,'#76502e'); R(2,7,14,6,'#bd8745');
+        R(0,3,18,4,'#8d5a2c'); R(1,2,16,2,'#d6a45d');
       } else {
-        R(x+1,pk.y+bob+5,16,9,'#76502e'); R(x+2,pk.y+bob+6,14,7,'#bd8745');
-        R(x,pk.y+bob+2,18,5,'#a96f35'); R(x+1,pk.y+bob+3,16,2,'#e0b66e');
-        R(x+8,pk.y+bob+5,2,5,'#f4d77c'); R(x+7,pk.y+bob+7,4,3,'#f4d77c');
+        R(1,5,16,9,'#76502e'); R(2,6,14,7,'#bd8745');
+        R(0,2,18,5,'#a96f35'); R(1,3,16,2,'#e0b66e');
+        R(8,5,2,5,'#f4d77c'); R(7,7,4,3,'#f4d77c');
       }
+      ctx.restore();
     }
     else if(pk.kind==='scroll'){
       R(x+3,pk.y+bob+1,7,10,'#ead7a5'); R(x+4,pk.y+bob+2,5,8,'#fff0c8');
