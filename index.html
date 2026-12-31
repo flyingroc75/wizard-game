@@ -1979,8 +1979,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?36:(pk.kind==='scroll'?12:8));
-    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?28:(pk.kind==='scroll'?12:10));
+    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?36:(pk.kind==='scroll'?24:8));
+    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?28:(pk.kind==='scroll'?24:10));
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -1998,8 +1998,8 @@ function updateEnemies(dt){
       if(pk.kind==='chest'){
         if(!pk.opened){
           pk.opened=true;
-          pickups.push({x:pk.x-27,y:pk.y-12,w:16,h:14,kind:'heart',vy:-75,t:0,waitForLanding:true});
-          pickups.push({x:pk.x+33,y:pk.y-12,w:12,h:12,kind:'scroll',vy:-75,t:0,waitForLanding:true});
+          pickups.push({x:pk.x-42,y:pk.y-12,w:16,h:14,kind:'heart',vy:-110,t:0,waitForLanding:true});
+          pickups.push({x:pk.x+48,y:pk.y-12,w:24,h:24,kind:'scroll',vy:-110,t:0,waitForLanding:true});
           SFX.pickup();
         }
       } else {
@@ -3029,9 +3029,13 @@ function drawShots(){
       ctx.restore();
     }
     else if(pk.kind==='scroll'){
-      R(x+3,pk.y+bob+1,7,10,'#ead7a5'); R(x+4,pk.y+bob+2,5,8,'#fff0c8');
-      R(x+3,pk.y+bob+1,2,2,'#bd8745'); R(x+8,pk.y+bob+9,2,2,'#bd8745');
-      R(x+5,pk.y+bob+4,3,1,'#9b7044'); R(x+5,pk.y+bob+6,3,1,'#9b7044');
+      ctx.save();
+      ctx.translate(x,pk.y+bob);
+      ctx.scale(2,2);
+      R(3,1,7,10,'#ead7a5'); R(4,2,5,8,'#fff0c8');
+      R(3,1,2,2,'#bd8745'); R(8,9,2,2,'#bd8745');
+      R(5,4,3,1,'#9b7044'); R(5,6,3,1,'#9b7044');
+      ctx.restore();
     }
     else { var mana=SPR.manaDrop; if(mana && mana.complete && mana.naturalWidth) ctx.drawImage(mana,x-2,pk.y+bob-2,20,18); }
   });
