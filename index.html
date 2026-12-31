@@ -1140,7 +1140,7 @@ function buildStage(n){
     L = { name:'FIRE STAGE', sub:'FIERY CAVE 1', worldW:960, worldH:2160, floorY:2144, theme:'fire', platformStyle:'classicStone',
       // Empty vertical room: four continuous solid boundaries, with no platforms, hazards, or enemies yet.
       solids:[
-        S(0,0,960,16),       // Ceiling
+        S(0,0,864,16),       // Ceiling; 80px drop-in opening beside right wall
         S(0,0,16,2160),      // Left wall
         S(944,0,16,2160),    // Right wall
         S(0,2144,960,16)     // Bottom floor
