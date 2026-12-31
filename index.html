@@ -2566,23 +2566,31 @@ function stoneSlab(x,y,w,h,seed,visualH){
 function drawSolids(){
   level.solids.forEach(function(s){
     if(stageNum===6){
-      // Temporary warm-brown pixel-stone treatment for every Fiery Cave boundary.
+      // Fully tile every Fiery Cave solid with opaque warm-brown pixel masonry.
       const x=s.x-cam.x, y=s.y, w=s.w, h=s.h;
       if(x+w < -20 || x > VW+20 || y+h < cam.y-20 || y > cam.y+VH+20) return;
       R(x,y,w,h,'#70452f');
-      R(x,y,w,Math.min(3,h),'#b47a4b');
-      R(x,y+Math.max(0,h-3),w,Math.min(3,h),'#3e2925');
-      for(let by=0;by<h;by+=16){
-        const row=Math.floor(by/16);
-        for(let bx=0;bx<w;bx+=32){
-          const xx=x+bx+(row%2?8:0);
-          if(xx>=x+w) continue;
-          const ww=Math.min(32-(row%2?8:0),x+w-xx);
-          R(xx,y+by,ww,1,'#9a6844');
-          if(ww>5 && by+4<h) R(xx+2,y+by+4,Math.min(ww-4,5+(row%3)*2),1,'#57372b');
-          if(ww>10 && by+9<h) R(xx+ww-5,y+by+9,3,2,'#b17a4e');
+      const tileW=32, tileH=16;
+      for(let row=0;row<Math.ceil(h/tileH);row++){
+        const yy=y+row*tileH, hh=Math.min(tileH,y+h-yy);
+        const offset=(row%2)*16;
+        for(let col=-1;col<Math.ceil((w+offset)/tileW);col++){
+          const xx=x+col*tileW-offset, left=Math.max(x,xx);
+          const right=Math.min(x+w,xx+tileW), ww=right-left;
+          if(ww<=0) continue;
+          // Opaque block face fills the complete solid area, including clipped edge tiles.
+          R(left,yy,ww,hh,'#805236');
+          R(left,yy,ww,Math.min(2,hh),'#b47a4b');
+          R(left,yy+Math.max(0,hh-2),ww,Math.min(2,hh),'#513326');
+          if(ww>8 && hh>5){
+            R(left+3,yy+4,Math.min(7,ww-4),1,'#a87349');
+            R(Math.max(left,left+ww-7),yy+Math.min(8,hh-1),Math.min(3,ww),1,'#633d2c');
+          }
+          // Dark mortar joints remain inside the filled wall, never exposing the background.
+          if(col!==-1) R(left,yy,1,hh,'#573827');
         }
       }
+      R(x,y,w,1,'#c18a55');
       return;
     }
     if((stageNum===3 || stageNum===5) && !s.oneWay && s.y!==(level.floorY||238)){
