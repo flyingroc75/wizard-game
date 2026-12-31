@@ -2327,6 +2327,7 @@ function drawBG(){
       R(x+28,203,6,24,'#41918e');R(x+30,197,3,30,'#8ed4c1');R(x+35,212,5,15,'#2f6b79');
     }
   }
+  if(stageNum!==6){
   if(!cave && !garden){
     const towerScroll=Math.round(cam.x*.33);
     for(var q=Math.floor(towerScroll/520)-1;q*520<towerScroll+VW;q++){
@@ -2381,6 +2382,7 @@ function drawBG(){
   for(var m=0;m<12;m++){
     var mx=((m*97-cam.x*.32+Math.sin(runTime*.5+m)*5)%VW+VW)%VW;
     R(mx,95+(m*37)%130+Math.sin(runTime+m)*3,1,m%3?1:2,cave?'#8ed4c1':'#ffdf9a');
+  }
   }
 }
 var classicStoneSprite = new Image();
