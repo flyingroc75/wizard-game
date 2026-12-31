@@ -1742,7 +1742,7 @@ function killEnemy(e){
   else if(e.type==='flameGargoyle'){
     level.gargoyleDefeated=true;
     // The Gargoyle drops a chest; opening it releases a heart and a scroll.
-    pickups.push({x:e.x+e.w/2-18,y:e.y,w:36,h:28,kind:'chest',vy:-60,t:0,opened:false});
+    pickups.push({x:e.x+e.w/2-13.5,y:e.y,w:27,h:21,kind:'chest',vy:-60,t:0,opened:false});
   }
   else maybeDrop(e.x+e.w/2, e.y);
 }
@@ -1979,8 +1979,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?36:(pk.kind==='scroll'?24:8));
-    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?28:(pk.kind==='scroll'?24:10));
+    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?27:(pk.kind==='scroll'?24:8));
+    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?21:(pk.kind==='scroll'?24:10));
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -3017,7 +3017,7 @@ function drawShots(){
     else if(pk.kind==='chest'){
       ctx.save();
       ctx.translate(x,pk.y+bob);
-      ctx.scale(2,2);
+      ctx.scale(1.5,1.5);
       if(pk.opened){
         R(1,6,16,8,'#76502e'); R(2,7,14,6,'#bd8745');
         R(0,3,18,4,'#8d5a2c'); R(1,2,16,2,'#d6a45d');
