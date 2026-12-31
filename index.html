@@ -1356,6 +1356,7 @@ function startStage(n, keepState){
   stageNum = n;
   level = buildStage(n);
   player = newPlayer(level.start.x, level.start.y);
+  if(n===6) player.face = -1; // Wizard enters Fiery Cave facing left.
   // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
   if(n===5) unlockShield();
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
