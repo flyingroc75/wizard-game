@@ -1993,13 +1993,13 @@ function updateEnemies(dt){
         }
       }
     }
-    if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; }
-    if(overlap(player, pk) && (!pk.waitForLanding || pk.vy===0)){
+    if(landingY!==null){ pk.y=landingY-pickupH; pk.vy=0; pk.landed=true; }
+    if(overlap(player, pk) && (!pk.waitForLanding || pk.landed===true)){
       if(pk.kind==='chest'){
         if(!pk.opened){
           pk.opened=true;
-          pickups.push({x:pk.x-42,y:pk.y-12,w:16,h:14,kind:'heart',vy:-110,t:0,waitForLanding:true});
-          pickups.push({x:pk.x+48,y:pk.y-12,w:24,h:24,kind:'scroll',vy:-110,t:0,waitForLanding:true});
+          pickups.push({x:pk.x-42,y:pk.y-12,w:16,h:14,kind:'heart',vy:-110,t:0,waitForLanding:true,landed:false});
+          pickups.push({x:pk.x+48,y:pk.y-12,w:24,h:24,kind:'scroll',vy:-110,t:0,waitForLanding:true,landed:false});
           SFX.pickup();
         }
       } else {
