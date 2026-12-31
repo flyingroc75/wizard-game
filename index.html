@@ -2213,30 +2213,89 @@ function drawBG(){
     }
     R(0,229,VW,2,'#285a55');
   } else if(fire){
-    // Volcanic skyline: layered caldera ridges, glowing lava seams and drifting embers.
-    for(var i=-1;i<VW/150+2;i++){
-      var fx=i*150-Math.round(cam.x*.12)%150;
-      mountain(fx,168+(i%3)*13,190,100,'#382b38');
-      R(fx+24,150+(i%3)*13,7,23,'#1c1724');
-      R(fx+35,159+(i%3)*13,4,15,'#f05a27');
-      R(fx+36,164+(i%3)*13,2,17,'#ffad42');
+    if(stageNum===6){
+      // Fiery Cave 1: deep volcanic chamber with layered basalt, lava falls and glowing fissures.
+      R(0,0,VW,VH,'#180f18');
+      for(let y=0;y<VH;y+=4){
+        const shade=['#1b1019','#24131b','#301820','#3c1d20'][Math.min(3,Math.floor(y/68))];
+        R(0,y,VW,4,shade);
+      }
+      // Distant cavern wall and angular ridgelines.
+      for(let i=-1;i<VW/118+2;i++){
+        const x=i*118-Math.round(cam.x*.10)%118;
+        mountain(x,154+(i%3)*11,150,92,'#38242a');
+        mountain(x+28,178+(i%2)*8,126,70,'#4b2927');
+        R(x+14,151+(i%3)*11,5,18,'#583027');
+        R(x+19,158+(i%3)*11,2,18,'#9b3c24');
+        R(x+20,163+(i%3)*11,2,14,'#f36a2b');
+      }
+      // Jagged ceiling with stalactites and thin molten seams.
+      R(0,0,VW,18,'#291922');
+      for(let i=-1;i<VW/64+2;i++){
+        const x=i*64-Math.round(cam.x*.16)%64;
+        const w=24+(i%3)*9, tip=22+(i*17%29);
+        R(x,0,w,8,'#4b2a2b'); R(x+4,7,w-8,7,'#382127');
+        R(x+7,12,Math.max(5,w-14),tip-8,'#382127');
+        R(x+10,tip-5,Math.max(3,w-20),5,'#21151d');
+        if(i%2===0){R(x+Math.floor(w/2),tip-3,2,Math.max(3,8+i%3*3),'#b84425');R(x+Math.floor(w/2),tip,1,5,'#ff9a35');}
+      }
+      // A few distant lavafalls break up the cavern silhouette.
+      for(let i=0;i<4;i++){
+        const x=(i*157+53-Math.round(cam.x*.22))%(VW+36);
+        R(x,74+(i%2)*22,13,82,'#542526');
+        R(x+3,78+(i%2)*22,7,76,'#a63c23');
+        R(x+5,82+(i%2)*22,3,68,'#f05a24');
+        R(x+6,90+(i%2)*22,1,54,'#ffb347');
+        R(x-5,151+(i%2)*22,23,4,'#6e3025');
+      }
+      // Basalt columns, broken ledges and glowing cracks in the middle distance.
+      for(let i=-1;i<VW/92+2;i++){
+        const x=i*92-Math.round(cam.x*.31)%92, top=112+(i*23%49);
+        R(x,top,18,VH-top,'#30212b'); R(x+3,top+4,12,VH-top-4,'#49302f');
+        R(x-3,top,24,4,'#68402f'); R(x+5,top+14,2,34,'#a33d25');
+        R(x+6,top+17,1,27,'#ff9b38');
+      }
+      // Low lava glow and ember-lit rock shelves.
+      R(0,222,VW,48,'#27151d');
+      for(let i=-1;i<VW/72+2;i++){
+        const x=i*72-Math.round(cam.x*.25)%72;
+        R(x,224,48,5,'#613025'); R(x+5,229,36,3,'#9a3b24');
+        R(x+9,232,27,2,'#f05a24'); R(x+14,233,14,1,'#ffbd4e');
+        R(x+2,238,55,5,'#3b2227');
+      }
+      // Floating embers drift through the chamber at varied heights.
+      for(let e=0;e<30;e++){
+        const ex=(e*53-Math.round(cam.x*.34)+Math.floor(runTime*(e%3+1)*3))%(VW+12);
+        const ey=34+(e*47)%194+Math.sin(runTime*1.3+e)*3;
+        R(ex,ey,e%5===0?3:2,e%4===0?3:2,e%4===0?'#ffd36b':e%3===0?'#ff8a32':'#d94b25');
+      }
+      // Subtle warm haze near the lava, keeping the play area readable.
+      R(0,214,VW,8,'rgba(238,74,25,.10)');
+    } else {
+      // Volcanic skyline for the existing horizontal fire stage.
+      for(var i=-1;i<VW/150+2;i++){
+        var fx=i*150-Math.round(cam.x*.12)%150;
+        mountain(fx,168+(i%3)*13,190,100,'#382b38');
+        R(fx+24,150+(i%3)*13,7,23,'#1c1724');
+        R(fx+35,159+(i%3)*13,4,15,'#f05a27');
+        R(fx+36,164+(i%3)*13,2,17,'#ffad42');
+      }
+      for(var v=0;v<VW/94+2;v++){
+        var vx=(v*94-Math.round(cam.x*.27))%(VW+94); if(vx<0)vx+=VW+94; vx-=47;
+        R(vx,205,22,25,'#4b3032'); R(vx+4,210,14,17,'#6a352b');
+        R(vx+9,214,5,12,'#ed5b25'); R(vx+10,216,2,9,'#ffb347');
+      }
+      for(var a=0;a<9;a++){
+        var ax=(a*83-Math.round(cam.x*.18)+VW+83)%(VW+83);
+        R(ax,55+(a*29)%70,8,22,'#302632'); R(ax+4,43+(a*29)%70,13,18,'#392a35');
+        R(ax+8,35+(a*29)%70,17,12,'#46303a');
+      }
+      for(var e=0;e<22;e++){
+        var ex=(e*61-Math.round(cam.x*.36)+Math.floor(runTime*7*(e%3+1)))%(VW+61);
+        R(ex,52+(e*37)%150,2,2,e%4===0?'#ffcf68':'#e75a2b');
+      }
+      R(0,228,VW,3,'#6d3428');
     }
-    for(var v=0;v<VW/94+2;v++){
-      var vx=(v*94-Math.round(cam.x*.27))%(VW+94); if(vx<0)vx+=VW+94; vx-=47;
-      R(vx,205,22,25,'#4b3032'); R(vx+4,210,14,17,'#6a352b');
-      R(vx+9,214,5,12,'#ed5b25'); R(vx+10,216,2,9,'#ffb347');
-    }
-    // Smoke columns and glowing ash drift at different parallax speeds.
-    for(var a=0;a<9;a++){
-      var ax=(a*83-Math.round(cam.x*.18)+VW+83)%(VW+83);
-      R(ax,55+(a*29)%70,8,22,'#302632'); R(ax+4,43+(a*29)%70,13,18,'#392a35');
-      R(ax+8,35+(a*29)%70,17,12,'#46303a');
-    }
-    for(var e=0;e<22;e++){
-      var ex=(e*61-Math.round(cam.x*.36)+Math.floor(runTime*7*(e%3+1)))%(VW+61);
-      R(ex,52+(e*37)%150,2,2,e%4===0?'#ffcf68':'#e75a2b');
-    }
-    R(0,228,VW,3,'#6d3428');
   } else if(!cave){
     // A stepped sun and horizontal cloud ribbons keep the entire scene on the pixel grid.
     R(365,37,26,4,'#f5d7aa');R(359,41,38,20,'#f5d7aa');R(365,61,26,4,'#f5d7aa');
