@@ -1139,7 +1139,8 @@ function buildStage(n){
     L = { name:'FIRE STAGE', sub:'VOLCANIC ENTRANCE', worldW:2880, worldH:405, floorY:373, theme:'fire', platformStyle:'classicStone',
       solids:[
         // Continuous regular floor with one initial raised basalt slab.
-        S(0,373,2880,32),
+        // 80px exit gap at the far end of the floor, terminating at the right wall.
+        S(0,373,2784,32),
                 ledge(430,335,74),
         ledge(520,293,74),
         ledge(619,317,74),
@@ -1174,7 +1175,7 @@ function buildStage(n){
         {type:'fireSlug',x:2009,y:0,floorY:304},
         {type:'flameGargoyle',x:2500,y:0}
       ], traps:[], turrets:[], gates:[], bossX:0, gateX:0,
-      portal:{x:2780,y:286,w:36,h:64}, start:{x:40,y:335}
+      portal:null, start:{x:40,y:335}
     };
   } else if(n===2){
     L = { name:'STAGE 1', sub:'THE VERDANT GARDEN · ROOM 2', worldW:2880, worldH:405, floorY:373, theme:'garden', platformStyle:'grassEarth',
@@ -1619,9 +1620,12 @@ function updatePlayer(dt){
   }
   // fell out of world
   if(player.y > (level.worldH||VH)+40){
-    player.hp -= 1; SFX.hurt();
-    if(player.hp<=0){ player.dead=true; state='over'; stateAdvance=false; }
-    else { player.x = player.lastSafe.x; player.y = player.lastSafe.y-4; player.vx=0; player.vy=0; player.invuln=1; }
+    if(stageNum===5 && player.x+player.w>2784 && player.x<2864){ state='clear'; stateAdvance=false; SFX.clear(); }
+    else {
+      player.hp -= 1; SFX.hurt();
+      if(player.hp<=0){ player.dead=true; state='over'; stateAdvance=false; }
+      else { player.x = player.lastSafe.x; player.y = player.lastSafe.y-4; player.vx=0; player.vy=0; player.invuln=1; }
+    }
   }
   player.x = clamp(player.x, 0, level.worldW-player.w);
 }
