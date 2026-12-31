@@ -1140,10 +1140,12 @@ function buildStage(n){
     L = { name:'FIRE STAGE', sub:'FIERY CAVE 1', worldW:960, worldH:2160, floorY:2144, theme:'fire', platformStyle:'classicStone',
       // Empty vertical room: four continuous solid boundaries, with no platforms, hazards, or enemies yet.
       solids:[
-        S(0,0,864,16),       // Ceiling; 80px drop-in opening beside right wall
-        S(0,0,16,2160),      // Left wall
-        S(944,0,16,2160),    // Right wall
-        S(0,2144,960,16)     // Bottom floor
+        S(0,0,864,16),        // Ceiling; 80px drop-in opening beside right wall
+        S(0,0,16,2160),       // Left wall
+        S(944,0,16,96),       // Right wall above the moved section
+        S(96,96,16,25),       // 25px-tall section moved left, leaving an 80px gap from the left wall
+        S(944,121,16,2039),   // Right wall below the moved section
+        S(0,2144,960,16)      // Bottom floor
       ],
       spikes:[], enemies:[], traps:[], turrets:[], gates:[],
       bossX:0, gateX:0, portal:null,
@@ -2563,6 +2565,26 @@ function stoneSlab(x,y,w,h,seed,visualH){
 }
 function drawSolids(){
   level.solids.forEach(function(s){
+    if(stageNum===6){
+      // Temporary warm-brown pixel-stone treatment for every Fiery Cave boundary.
+      const x=s.x-cam.x, y=s.y, w=s.w, h=s.h;
+      if(x+w < -20 || x > VW+20 || y+h < cam.y-20 || y > cam.y+VH+20) return;
+      R(x,y,w,h,'#70452f');
+      R(x,y,w,Math.min(3,h),'#b47a4b');
+      R(x,y+Math.max(0,h-3),w,Math.min(3,h),'#3e2925');
+      for(let by=0;by<h;by+=16){
+        const row=Math.floor(by/16);
+        for(let bx=0;bx<w;bx+=32){
+          const xx=x+bx+(row%2?8:0);
+          if(xx>=x+w) continue;
+          const ww=Math.min(32-(row%2?8:0),x+w-xx);
+          R(xx,y+by,ww,1,'#9a6844');
+          if(ww>5 && by+4<h) R(xx+2,y+by+4,Math.min(ww-4,5+(row%3)*2),1,'#57372b');
+          if(ww>10 && by+9<h) R(xx+ww-5,y+by+9,3,2,'#b17a4e');
+        }
+      }
+      return;
+    }
     if((stageNum===3 || stageNum===5) && !s.oneWay && s.y!==(level.floorY||238)){
       // Raised solid floor sections use the same continuous floor texture as the main floor, not the floating-slab artwork.
       drawFloor(s.x,s.x+s.w,s.y);
