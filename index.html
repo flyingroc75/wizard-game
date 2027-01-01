@@ -1178,7 +1178,10 @@ function buildStage(n){
         S(944,161,16,1983),   // Right wall continues below the extension
         S(0,2144,960,16)      // Bottom floor
       ],
-      spikes:[], enemies:[], traps:[], turrets:[], gates:[],
+      spikes:[],
+      // Ceiling-hanging Flame Bat activates as soon as the Wizard enters the room.
+      enemies:[{type:'flameBat',x:830,y:18,triggerX:880}],
+      traps:[], turrets:[], gates:[],
       bossX:0, gateX:0, portal:null,
       start:{x:900,y:24}
     };
