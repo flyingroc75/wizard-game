@@ -1179,11 +1179,11 @@ function buildStage(n){
         S(0,2144,960,16)      // Bottom floor
       ],
       spikes:[],
-      // Three ceiling-hanging Flame Bats, spaced 80px apart, activate as soon as the Wizard enters.
+      // Three ceiling-hanging Flame Bats, spaced 80px apart. The first is 80px from its trigger point.
       enemies:[
-        {type:'flameBat',x:830,y:18,triggerX:880},
-        {type:'flameBat',x:750,y:18,triggerX:880},
-        {type:'flameBat',x:670,y:18,triggerX:880}
+        {type:'flameBat',x:800,y:18,triggerX:880},
+        {type:'flameBat',x:720,y:18,triggerX:880},
+        {type:'flameBat',x:640,y:18,triggerX:880}
       ],
       traps:[], turrets:[], gates:[],
       bossX:0, gateX:0, portal:null,
