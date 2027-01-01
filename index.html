@@ -1179,11 +1179,11 @@ function buildStage(n){
         S(0,2144,960,16)      // Bottom floor
       ],
       spikes:[],
-      // First ceiling bat uses the entry trigger; the other two use the standard proximity trigger.
+      // All ceiling bats use the standard proximity trigger; the first starts at its outer edge on entry.
       enemies:[
-        {type:'flameBat',x:800,y:18,triggerX:880},
-        {type:'flameBat',x:720,y:18},
-        {type:'flameBat',x:640,y:18}
+        {type:'flameBat',x:676,y:18},
+        {type:'flameBat',x:596,y:18},
+        {type:'flameBat',x:516,y:18}
       ],
       traps:[], turrets:[], gates:[],
       bossX:0, gateX:0, portal:null,
