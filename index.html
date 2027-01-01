@@ -1176,8 +1176,9 @@ function buildStage(n){
         S(16,261,848,25),     // Left-wall extension; moved 20px down to y=261, 25px tall, ending 80px before the right wall
         S(944,0,16,136),       // Right wall above the horizontal extension
         ledge(516,93,50),      // 50px stone slab beneath the third ceiling bat
-        S(96,136,864,25),      // Solid wall extending left from the right wall; 80px gap from left wall
-        S(944,161,16,1983),   // Right wall continues below the extension
+        S(96,136,864,25),      // First right-wall extension
+        S(480,406,480,25),     // Second right-wall extension; same 120px vertical gap below the left-wall extension, reaching only to room midpoint
+        S(944,161,16,1983),   // Right wall continues below the extensions
         S(0,2144,960,16)      // Bottom floor
       ],
       spikes:[],
