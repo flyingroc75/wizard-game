@@ -1183,8 +1183,12 @@ function buildStage(n){
       enemies:[
         {type:'flameBat',x:676,y:18},
         {type:'flameBat',x:596,y:18},
-        {type:'flameBat',x:516,y:18}
+        {type:'flameBat',x:516,y:18},
+        {type:'charger',x:596,y:108},
+        {type:'fireSlug',x:530,y:0,floorY:92}
       ],
+      // 50px slab directly beneath the third bat; the Fire Slug stands on top.
+      platforms:[{...ledge(516,92,50),visualH:14}],
       traps:[], turrets:[], gates:[],
       bossX:0, gateX:0, portal:null,
       start:{x:900,y:24}
