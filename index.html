@@ -1396,8 +1396,8 @@ function startStage(n, keepState){
   // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
   if(n===5 || n===6) unlockShield();
   if(n===6){
-    unlockMagicCharge(); // the next Fire room follows the scroll reward
-    powerShotReady=true; // Enter Fiery Cave with one fully charged Power Shot stored.
+    unlockMagicCharge(); // The scroll reward grants the Power Shot ability before Fiery Cave.
+    powerShotReady=false; // The ability is available, but the wizard enters without a stored charge.
   }
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
   cam.x = (n===6) ? 480 : 0; cam.y = 0; shake=0;
