@@ -2717,8 +2717,10 @@ function stoneSlab(x,y,w,h,seed,visualH){
 function drawSolids(){
   level.solids.forEach(function(s){
     if(stageNum===6){
-      // Fully tile every Fiery Cave solid with opaque warm-brown pixel masonry.
+      // Render the small slab beneath the third bat as a distinct stone platform so it stands out from the chamber walls.
       const x=s.x-cam.x, y=s.y, w=s.w, h=s.h;
+      if(s.x===516 && s.y===93 && w===50){ stoneSlab(x,y,w,h,s.x,14); return; }
+      // Fully tile every Fiery Cave solid with opaque warm-brown pixel masonry.
       if(x+w < -20 || x > VW+20 || y+h < cam.y-20 || y > cam.y+VH+20) return;
       R(x,y,w,h,'#70452f');
       const tileW=32, tileH=16;
