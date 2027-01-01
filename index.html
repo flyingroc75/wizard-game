@@ -1390,7 +1390,7 @@ function buildStage(n){
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.y=e.floorY-e.h; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
-    if(e.type==='charger'){ if(n===5) e.y=L.floorY-e.h; else if(n!==6) e.y=238-e.h; /* Stage 6 keeps the explicitly authored charger y coordinate (123). */ }
+    if(e.type==='charger'){ if(n===5) e.y=L.floorY-e.h; else if(n===6) e.y=136-e.h; else e.y=238-e.h; /* Fiery Cave charger starts on the same y=136 platform as the wizard's landing surface. */ }
   });
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
   L.traps.forEach(function(t){ if(t.type==='lavaDrip'){ t.t=0; t.next=0.9+Math.random()*1.1; } else { t.t = t.phase; } });
