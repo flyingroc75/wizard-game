@@ -1363,7 +1363,7 @@ function buildStage(n){
     e.hp = e.type==='flameGargoyle'?14:(e.type==='stoneMonkey'?5:(e.type==='charger'?4:(e.type==='fireSlug'?3:(e.type==='wisp'?2:3))));
     e.maxhp = e.hp;
     e.vx=0; e.vy=0; e.dir = e.initialDir!==undefined ? e.initialDir : ((n===5 && e.type==='charger') ? -1 : ((n===3 && e.type==='crawler' && e.x===330) ? -1 : ((e.x<400)?1:-1))); e.t = Math.random()*2;
-    e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false;
+    e.state='patrol'; e.stateT=0; e.baseY = e.y; e.dead=false; e.flash=0; e.onGround=false; if(e.type==='charger' && e.stationary) e.homeDir=e.dir;
     if(e.type==='crawler'||e.type==='fireSlug'){ e.y = (e.floorY===undefined?238:e.floorY)-e.h; }
     if(e.type==='flameGargoyle'){ e.w=44; e.h=42; e.maxhp=14; e.hoverY=260; e.floorY=L.floorY; e.y=e.floorY-e.h; e.phase='dormant'; e.phaseT=0; e.targetX=e.x; e.invulnerable=true; e.fireDropCd=0; e.fireballCd=0; e.dir=-1; }
     if(e.type==='stoneMonkey'){ e.y = e.floorY-e.h; }
@@ -2033,12 +2033,12 @@ function updateEnemies(dt){
           var aheadK = { x: e.dir>0 ? e.x+e.w+2 : e.x-4, y: e.y+e.h+2, w:2, h:2 };
           var foundK=false; var solK=activeSolids();
           for(var ki=0;ki<solK.length;ki++){ if(overlap(aheadK, solK[ki])){ foundK=true; break; } }
-          if(!foundK){ e.state='patrol'; e.stateT=0; e.dir*=-1; e.vx=0; }
+          if(!foundK){ e.state='patrol'; e.stateT=0; if(e.stationary) e.dir=e.homeDir; else e.dir*=-1; e.vx=0; }
         }
-        if(e.stateT>1.4 && e.state==='charge'){ e.state='patrol'; e.stateT=0; }
+        if(e.stateT>1.4 && e.state==='charge'){ e.state='patrol'; e.stateT=0; if(e.stationary){ e.dir=e.homeDir; e.vx=0; } }
       } else if(e.state==='stunned'){
         e.vx=0; moveBody(e, dt, activeSolids());
-        if(e.stateT>2.6){ e.state='patrol'; e.stateT=0; }
+        if(e.stateT>2.6){ e.state='patrol'; e.stateT=0; if(e.stationary){ e.dir=e.homeDir; e.vx=0; } }
       }
     }
     // Touch damage uses the full Stone Monkey sprite bounds (42x36),
