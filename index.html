@@ -3377,8 +3377,9 @@ function drawHUD(){
   }
   // Show the player's world-space X and Y pixel positions in Verdant Garden, Twilight Ruins, and Volcanic Entrance.
   if(level && (level.theme==='garden' || stageNum===3 || stageNum===5 || stageNum===6)){
-    const worldX=Math.max(0,Math.floor(player.x+player.w/2));
-    const worldY=Math.max(0,Math.floor(player.y+player.h/2));
+    // Record the leading foot edge in the direction the Wizard is facing, and the bottom of the feet.
+    const worldX=Math.max(0,Math.floor(player.face>=0 ? player.x+player.w : player.x));
+    const worldY=Math.max(0,Math.floor(player.y+player.h));
     R(VW-112,6,106,29,'#100d26dc');
     R(VW-112,6,106,1,'#78d96b');
     txt('X: '+worldX+' PX',VW-8,10,6,'#b9ff9a','right');
