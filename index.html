@@ -1393,7 +1393,7 @@ function buildStage(n){
     if(e.type==='charger'){ if(n===5) e.y=L.floorY-e.h; else if(n!==6) e.y=238-e.h; /* Stage 6 keeps the explicitly authored charger y coordinate (123). */ }
   });
   L.turrets.forEach(function(t){ t.w=18; t.h=18; t.hp=3; t.maxhp=3; t.t=Math.random()*1.5; t.flash=0; t.dead=false; });
-  L.traps.forEach(function(t){ if(t.type==='lavaDrip'){ t.t=0; t.next=0.55+Math.random()*0.9; } else { t.t = t.phase; } });
+  L.traps.forEach(function(t){ if(t.type==='lavaDrip'){ t.t=0; t.next=0.9+Math.random()*1.1; } else { t.t = t.phase; } });
   L.gates.forEach(function(g){ g.open=false; });
   if(n===5) L.scrollCollected=false;
   if(n===2){ pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:1712,y:128,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:2502,y:319,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
