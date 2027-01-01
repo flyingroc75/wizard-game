@@ -1190,11 +1190,17 @@ function buildStage(n){
         {type:'flameBat',x:230,y:190},
         {type:'flameBat',x:470,y:190},
         {type:'flameBat',x:710,y:190},
+        // Flame Bats also patrol below extended left wall 1.
+        {type:'flameBat',x:180,y:310},
+        {type:'flameBat',x:440,y:330},
+        {type:'flameBat',x:700,y:310},
         {type:'charger',x:596,y:123,initialDir:1},
         {type:'fireSlug',x:530,y:0,floorY:93},
         // Fire Slugs patrol the top of the lower extended wall.
         {type:'fireSlug',x:300,y:0,floorY:261},
-        {type:'fireSlug',x:650,y:0,floorY:261}
+        {type:'fireSlug',x:500,y:0,floorY:261},
+        {type:'fireSlug',x:650,y:0,floorY:261},
+        {type:'fireSlug',x:800,y:0,floorY:261}
       ],
       // Ceiling-mounted Lava Drips, staggered across the chamber.
       // Additional emitters are distributed along the underside of extended right wall 1 (y=136..161).
