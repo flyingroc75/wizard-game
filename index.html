@@ -1460,6 +1460,8 @@ function moveBody(b, dt, solids){
 }
 function activeSolids(){
   var arr = level.solids.slice();
+  // Keep Volcanic Entrance's exit gap sealed until the reward scroll is collected.
+  if(stageNum===5 && !level.scrollCollected) arr.push(S(2784,373,80,32));
   level.gates.forEach(function(g){ if(!g.open) arr.push(g); });
   return arr;
 }
@@ -2753,6 +2755,8 @@ function drawSolids(){
       ctx.fillStyle='#799365'; ctx.fillRect(vx-1, s.y+s.h+7, 4, 3); ctx.fillRect(vx+3, s.y+s.h+4, 4, 3);
     }
   });
+  // The Volcanic Entrance exit floor is visibly closed until its scroll is collected.
+  if(stageNum===5 && !level.scrollCollected) drawFloor(2784,2864,373);
   // spikes — broken stone shards (cyan-tipped in the vault)
   level.spikes.forEach(function(s){
     var x = s.x-cam.x;
