@@ -2312,38 +2312,74 @@ function templeArch(x,y,w,h,color,edge){
   for(var bx=x+1;bx<x+w-2;bx+=11){R(bx,y+10,1,4,edge);}
 
 }
+// Fiery Cave wall atlas: artwork extracted directly from the supplied reference.
+var fireWallSprite = new Image();
+fireWallSprite.src = 'assets/fiery-cave-walls.png';
+const FIRE_HORIZONTAL = [[13,91,86,53],[115,91,85,53],[215,91,101,55]];
+const FIRE_VERTICAL = [[87,184,35,89],[147,184,35,89],[208,184,37,89]];
+const FIRE_LEFT_CORNER = [333,90,53,60];
+const FIRE_RIGHT_CORNER = [10,181,61,96];
+function fireArtReady(){ return fireWallSprite.complete && fireWallSprite.naturalWidth>0; }
+function fireWallTile(tile,x,y,w,h,flipX=false,flipY=false,cropH=tile[3]){
+  if(!fireArtReady()) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.translate(Math.round(x)+(flipX?w:0),Math.round(y)+(flipY?h:0));
+  ctx.scale(flipX?-1:1,flipY?-1:1);
+  ctx.drawImage(fireWallSprite,tile[0],tile[1],tile[2],cropH,0,0,w,h);
+  ctx.restore();
+}
 function drawFieryInterlockWall(x,y,w,h,worldX){
-  // Large, unmistakably interlocking basalt blocks with deep shadow seams.
-  R(x,y,w,h,'#17111b');
-  const tileH=27, palette=['#392333','#482a35','#57303a','#63363b','#4a2a38'];
-  for(let row=0;row<Math.ceil(h/tileH);row++){
-    const yy=y+row*tileH, offset=(row%2)*23;
-    let cursor=-((worldX+offset)%46)-46, col=0;
-    while(cursor<w+46){
-      const seed=Math.abs((Math.floor((worldX+cursor)/46)*73+row*151+worldX*3)%997);
-      const bw=34+(seed%17), bh=Math.min(tileH-2,22+(seed%6));
-      const sx=x+cursor, sy=yy+Math.floor(seed%3), base=palette[seed%palette.length];
-      // Deep, uneven outline creates the interlocking silhouette.
-      ctx.fillStyle='#100d16';
-      ctx.beginPath();
-      ctx.moveTo(sx+3,sy); ctx.lineTo(sx+bw-5,sy+1); ctx.lineTo(sx+bw,sy+6);
-      ctx.lineTo(sx+bw-2,sy+bh-4); ctx.lineTo(sx+bw-7,sy+bh);
-      ctx.lineTo(sx+5,sy+bh-1); ctx.lineTo(sx,sy+bh-6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle=base;
-      ctx.beginPath();
-      ctx.moveTo(sx+4,sy+3); ctx.lineTo(sx+bw-7,sy+3); ctx.lineTo(sx+bw-4,sy+7);
-      ctx.lineTo(sx+bw-7,sy+bh-5); ctx.lineTo(sx+7,sy+bh-4); ctx.lineTo(sx+3,sy+bh-8);
-      ctx.closePath(); ctx.fill();
-      // Broad, broken upper facets and occasional glowing mineral flecks.
-      ctx.fillStyle=seed%3===0?'#b65335':'#91432f';
-      ctx.beginPath();
-      ctx.moveTo(sx+7,sy+5); ctx.lineTo(sx+bw-13,sy+5);
-      ctx.lineTo(sx+bw-19,sy+10); ctx.lineTo(sx+10,sy+11); ctx.closePath(); ctx.fill();
-      R(sx+Math.floor(bw*.58),sy+Math.floor(bh*.58),Math.max(3,Math.floor(bw*.16)),2,'#713544');
-      if(seed%4===0) R(sx+bw-10,sy+bh-8,4,2,'#f07836');
-      cursor+=bw-4; col++;
+  // The caller already applies the vertical camera translation. Tile coordinates
+  // are world-anchored and only the visible section is drawn.
+  const scrollX=Math.round(cam.x), scrollY=Math.round(cam.y);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(Math.round(x),y,w,h); ctx.clip();
+  R(x,y,w,h,'#301b2d');
+  if(w<=25 && h>w){
+    // Trim the sample's black outer edges. Mirroring consecutive pieces gives
+    // matching interlocking seams rather than dark vertical/horizontal borders.
+    const tile=FIRE_VERTICAL[worldX===0?0:1];
+    const stride=Math.round(tile[3]*w/tile[2]);
+    const start=Math.max(y,scrollY-16), end=Math.min(y+h,scrollY+VH+16);
+    for(let i=Math.floor(start/stride);i*stride<end;i++){
+      fireWallTile(tile,x,i*stride,w,stride,worldX!==0,i%2!==0);
+    }
+  }else{
+    // Ceiling, shelves and floor each get their own matching horizontal strip.
+    const tile=FIRE_HORIZONTAL[y===0?0:y===level.floorY?2:1];
+    const stride=h<=16?42:58;
+    const start=Math.max(worldX,scrollX-16), end=Math.min(worldX+w,scrollX+VW+16);
+    for(let i=Math.floor(start/stride);i*stride<end;i++){
+      fireWallTile(tile,i*stride-scrollX,y,stride,h,i%2!==0,false,y===level.floorY?36:tile[3]);
     }
   }
+  if(!fireArtReady()) R(x,y,w,Math.min(2,h),'#a14c32');
+  ctx.restore();
+}
+function drawFieryCornerJoints(){
+  if(!fireArtReady()) return;
+  const scrollX=Math.round(cam.x), scrollY=Math.round(cam.y);
+  ctx.save();
+  // Corner silhouettes are clipped to the existing solid terrain: the entrance,
+  // narrow passage, platform tops and player/enemy collisions are unchanged.
+  ctx.beginPath();
+  for(const s of level.solids) if(!s.oneWay) ctx.rect(s.x-scrollX,s.y,s.w,s.h);
+  ctx.clip();
+  const W=level.worldW, bottom=level.floorY+16;
+  const corners=[
+    [FIRE_LEFT_CORNER,0,0,29,33,false],
+    [FIRE_LEFT_CORNER,0,261,29,33,false],
+    [FIRE_RIGHT_CORNER,W-30,136,30,47,false],
+    [FIRE_RIGHT_CORNER,W-30,406,30,47,false],
+    [FIRE_LEFT_CORNER,0,bottom-33,29,33,true],
+    [FIRE_RIGHT_CORNER,W-30,bottom-47,30,47,true]
+  ];
+  for(const [tile,x,y,w,h,flipY] of corners){
+    if(x+w<scrollX || x>scrollX+VW || y+h<scrollY || y>scrollY+VH) continue;
+    fireWallTile(tile,x-scrollX,y,w,h,false,flipY);
+  }
+  ctx.restore();
 }
 function drawBG(){
   var garden=level.theme==='garden', cave=level.theme==='cave', fire=level.theme==='fire', sky=garden?['#102b43','#17445a','#246477','#397d82']:cave?['#101f32','#152d40','#1d3d4b','#254d55']:fire?['#1b1018','#38202a','#62302a','#8b4028']:['#735c87','#bb7c8a','#e5a080','#f1c393'];
@@ -2787,10 +2823,12 @@ function stoneSlab(x,y,w,h,seed,visualH){
 function drawSolids(){
   level.solids.forEach(function(s){
     if(stageNum===6){
-      // Fiery Cave uses the dedicated large interlocking basalt wall texture.
-      const x=s.x-cam.x, y=s.y-cam.y, w=s.w, h=s.h;
-      if(s.x===516 && s.y===93 && w===50){ stoneSlab(x,y,w,h,s.x,14); return; }
-      if(x+w < -20 || x > VW+20 || y+h < -20 || y > VH+20) return;
+      // The cave uses the supplied interlocking volcanic wall atlas.
+      const x=s.x-Math.round(cam.x), y=s.y, w=s.w, h=s.h;
+      const screenY=y-Math.round(cam.y);
+      if(x+w < -20 || x > VW+20 || screenY+h < -20 || screenY > VH+20) return;
+      // Keep the deliberately distinct floating stone slab unchanged.
+      if(s.oneWay){ stoneSlab(x,y,w,h,s.x,14); return; }
       drawFieryInterlockWall(x,y,w,h,s.x);
       return;
     }
@@ -2828,6 +2866,7 @@ function drawSolids(){
       ctx.fillStyle='#799365'; ctx.fillRect(vx-1, s.y+s.h+7, 4, 3); ctx.fillRect(vx+3, s.y+s.h+4, 4, 3);
     }
   });
+  if(stageNum===6) drawFieryCornerJoints();
   // The Volcanic Entrance exit floor is visibly closed until its scroll is collected.
   if(stageNum===5 && !level.scrollCollected) drawFloor(2784,2864,373);
   // spikes — broken stone shards (cyan-tipped in the vault)
