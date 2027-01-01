@@ -607,12 +607,30 @@ var keys = {};
 var touch = { left:false, right:false, down:false, jump:false, shoot:false, shield:false };
 var pressed = {}; // edge-triggered
 var lastDirection=1;
+const CHARGE_MS=650;
+var shootPhysicalDown=false, chargeStartedAt=null, releasedChargeMs=null;
+function shootHeld(){ return !!(keys.KeyJ || keys.KeyX || keys.KeyF || touch.shoot); }
+// Keyboard and touch share one logical shoot button. Use event time, not frame rate.
+function syncShootInput(cancel=false){
+  const down=shootHeld();
+  if(cancel || state!=='play' || !magicChargeUnlocked){
+    chargeStartedAt=null; releasedChargeMs=null; shootPhysicalDown=down; return;
+  }
+  if(down && !shootPhysicalDown && !player?.shieldUp) chargeStartedAt=performance.now();
+  if(!down && shootPhysicalDown && chargeStartedAt!==null){
+    releasedChargeMs=performance.now()-chargeStartedAt; chargeStartedAt=null;
+  }
+  shootPhysicalDown=down;
+}
+function cancelMagicCharge(){ syncShootInput(true); }
+function chargeProgress(){ return chargeStartedAt===null?0:clamp((performance.now()-chargeStartedAt)/CHARGE_MS,0,1); }
 function press(code){
   if(code==='ArrowLeft'||code==='KeyA') lastDirection=-1;
   if(code==='ArrowRight'||code==='KeyD') lastDirection=1;
   // A held key is not a new press, even if a duplicate keydown arrives.
   if(!keys[code] && !pressed[code]){ pressed[code]=true; anyKey(); }
   keys[code]=true;
+  syncShootInput();
 }
 window.addEventListener('keydown', function(e){
   var c = e.code;
@@ -643,7 +661,7 @@ window.addEventListener('keydown', function(e){
   if(!e.repeat) press(c); else keys[c]=true;
   ac();
 });
-window.addEventListener('keyup', function(e){ keys[e.code]=false; });
+window.addEventListener('keyup', function(e){ keys[e.code]=false; syncShootInput(); });
 // Pointer events drive gameplay. Suppress native pinch and double-tap
 // gestures on the play surface, including WebKit's separate gesture events.
 function preventGameZoom(event){
@@ -705,7 +723,7 @@ const controls=Object.fromEntries(Object.entries(pads).map(([name,id])=>[name,do
 const held=new Map();
 const knob=controls.stick.querySelector('span');
 let stickX=0, stickDown=0, stageStickDir=null;
-function syncPads(){
+function syncPads(cancelCharge=false){
   const active=new Set(held.values());
   if(!active.has('stick')) { stickX=stickDown=0; stageStickDir=null; }
   touch.down=stickDown>.42;
@@ -716,10 +734,11 @@ function syncPads(){
     if(name!=='stick') touch[name]=active.has(name);
     controls[name].classList.toggle('on',active.has(name));
   }
+  syncShootInput(cancelCharge);
 }
 function resetPads(){
   held.clear();
-  syncPads();
+  syncPads(true);
   delete pressed.TouchJump;
   delete pressed.TouchShoot;
 }
@@ -781,6 +800,7 @@ if(useTouches){
     document.addEventListener(type,event=>{
       // Reconcile against all live fingers even when another button is held.
       const live=new Set(Array.from(event.touches,t=>'t'+t.identifier));
+      const cancelCharge=type==='touchcancel' && Array.from(held).some(([id,name])=>name==='shoot' && id.startsWith('t') && !live.has(id));
       for(const id of held.keys()) if(id.startsWith('t') && !live.has(id)) held.delete(id);
       for(const point of event.changedTouches){
         const id='t'+point.identifier;
@@ -789,7 +809,7 @@ if(useTouches){
           if(name) beginPad(id,name,point);
         }else if(type==='touchmove') slidePad(id,point);
       }
-      syncPads();
+      syncPads(cancelCharge);
     },{capture:true,passive:true});
   }
 }
@@ -806,7 +826,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove
     const id='p'+e.pointerId;
     if(!held.has(id)) return;
     if(type==='pointermove' && e.buttons) slidePad(id,e);
-    else {held.delete(id);syncPads();}
+    else { const cancelCharge=held.get(id)==='shoot' && (type==='pointercancel'||type==='lostpointercapture'); held.delete(id);syncPads(cancelCharge); }
   },true);
 }
 // Fullscreen the document so the touch controls stay alongside the canvas.
@@ -992,6 +1012,7 @@ function debugJumpToStage(n){
   for(const button of menuButtons) button.setAttribute('aria-expanded','false');
   selectedElement=null;
   shieldUnlocked=false; setShieldEnabled(false);
+  magicChargeUnlocked=false; magicChargeNoticeT=0; cancelMagicCharge();
   selectAttack('missile');
   if(n>=4) unlockShield();
   // A debug jump starts a fresh stage with the equipment normally earned by then.
@@ -1116,6 +1137,13 @@ for(const button of stageHotspots) button.addEventListener('click',()=>chooseEle
 document.getElementById('stageBack').addEventListener('click',leaveStageMap);
 var shieldUnlocked = false;
 var shieldEnabled = false;
+var magicChargeUnlocked=false, magicChargeNoticeT=0;
+function unlockMagicCharge(){
+  if(magicChargeUnlocked) return;
+  magicChargeUnlocked=true; magicChargeNoticeT=5; cancelMagicCharge();
+  controls.shoot.setAttribute('aria-label','Tap for Magic Missile, hold and release to charge');
+  SFX.jingle();
+}
 var cam = { x:0, y:0 };
 var player, level, shots, eshots, parts, cues, pickups;
 var boss = null, bossActive = false, bossDefeated = false, getTimer = 0;
@@ -1358,7 +1386,8 @@ function startStage(n, keepState){
   player = newPlayer(level.start.x, level.start.y);
   if(n===6) player.face = -1; // Wizard enters Fiery Cave facing left.
   // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
-  if(n===5) unlockShield();
+  if(n===5 || n===6) unlockShield();
+  if(n===6) unlockMagicCharge(); // the next Fire room follows the scroll reward
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
   cam.x = (n===6) ? 480 : 0; cam.y = 0; shake=0;
   state = 'intro'; stateAdvance=false;
@@ -1548,7 +1577,7 @@ function hitBoss(shot, previousX){
   // Test the whole horizontal flight segment, including glancing hits.
   const dx=core.x-clamp(core.x,Math.min(previousX,shot.x),Math.max(previousX,shot.x));
   if(aligned && dx*dx+dy*dy<=radius*radius){
-    boss.hp -= 1; boss.flash=1; boss.coreHits++;
+    boss.hp -= (shot.damage||1); boss.flash=1; boss.coreHits+=(shot.damage||1);
     SFX.hit(); burst(shot.x, shot.y, '#ffb347', 8, 90, 0.35, 2);
     tone(780,1150,.12,'sine',.09); cue(core.x, core.y-CORE_RADIUS-4, 'spark', '#ffd76a');
     if(boss.coreHits>=10 && boss.hp>0){
@@ -1578,19 +1607,36 @@ function killBoss(){
 }
 
 /* ---------- updates ---------- */
-function castMagicMissile(){
-    if(shots.length < 3){
+function castMagicMissile(charged=false){
+    charged=!!charged && magicChargeUnlocked;
+    if(charged || shots.length < 3){
       shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
-                   vx: player.face*265, vy:0, r:5, life:1.4, damage:1 });
+                   vx: player.face*265, vy:0, r:charged?10:5, life:1.4, damage:charged?3:1, charged });
       player.shootCd = 0.24;
       player.shootAnimT = 0.12; // only an actual cast starts the pose
       SFX.shoot();
-      burst(player.x + player.w/2 + player.face*17, player.y+8, '#cdb2ff', 3, 40, 0.15, 1);
+      if(charged) tone(330,900,.16,'triangle',.09);
+      burst(player.x + player.w/2 + player.face*17, player.y+8, '#cdb2ff', charged?12:3, charged?90:40, 0.15, charged?2:1);
     } else player.shootCd = 0.08;
+}
+function updateMagicAttack(I){
+  if(player.shieldUp){ cancelMagicCharge(); return; }
+  const attack=attacks.find(a=>a.id===selectedAttack);
+  if(!magicChargeUnlocked){
+    if(I.shoot && player.shootCd<=0) attack?.cast();
+    return;
+  }
+  // After the upgrade, a quick tap is a normal missile; a full hold casts once on release.
+  if(releasedChargeMs!==null){
+    const charged=releasedChargeMs>=CHARGE_MS;
+    releasedChargeMs=null;
+    if(charged || player.shootCd<=0) attack?.cast(charged);
+  }
 }
 function updatePlayer(dt){
   var I = inp();
   player.animT += dt;
+  magicChargeNoticeT=Math.max(0,magicChargeNoticeT-dt);
   player.shootCd = Math.max(0, player.shootCd-dt);
   player.shootAnimT = Math.max(0, player.shootAnimT-dt);
   player.invuln = Math.max(0, player.invuln-dt);
@@ -1641,10 +1687,7 @@ function updatePlayer(dt){
   }else player.runAnimT=0;
   if(player.onGround && player.vy===0) player.lastSafe = { x:player.x, y:player.y };
 
-  // Regular Magic Missile is the only attack for now.
-  if(I.shoot && player.shootCd<=0 && !player.shieldUp){
-    attacks.find(attack=>attack.id===selectedAttack)?.cast();
-  }
+  updateMagicAttack(I);
 
   // spikes
   for(var i=0;i<level.spikes.length;i++){
@@ -1662,6 +1705,14 @@ function updatePlayer(dt){
   player.x = clamp(player.x, 0, level.worldW-player.w);
 }
 
+function missileHits(s, previousX, target){
+  if(!s.charged) return s.x>target.x && s.x<target.x+target.w && s.y>target.y && s.y<target.y+target.h;
+  // The charged missile's two-times-larger radius also expands its hit area.
+  const nearestX=clamp(clamp(target.x+target.w/2,Math.min(previousX,s.x),Math.max(previousX,s.x)),target.x,target.x+target.w);
+  const dx=nearestX-clamp(nearestX,Math.min(previousX,s.x),Math.max(previousX,s.x));
+  const dy=s.y-clamp(s.y,target.y,target.y+target.h);
+  return dx*dx+dy*dy<=s.r*s.r;
+}
 function updateShots(dt){
   var i, j;
   for(i=shots.length-1;i>=0;i--){
@@ -1678,7 +1729,7 @@ function updateShots(dt){
     }
     // enemies
     if(!kill){ for(j=0;j<level.enemies.length;j++){ var e=level.enemies[j]; if(e.dead) continue;
-      if(s.x>e.x && s.x<e.x+e.w && s.y>e.y && s.y<e.y+e.h){
+      if(missileHits(s,previousX,e)){
         if(e.type==='flameGargoyle' && e.invulnerable){ SFX.clang(); burst(s.x,s.y,'#ff9b42',5,65,.22,2); }
         else if(e.type==='charger' && e.state!=='stunned'){
           SFX.clang(); burst(s.x,s.y,'#e8ecf7',4,60,0.2,1); cue(e.x-4, e.y-12, 'shield', '#dfe6ff');
@@ -1691,8 +1742,8 @@ function updateShots(dt){
       } } }
     // turrets
     if(!kill){ for(j=0;j<level.turrets.length;j++){ var t=level.turrets[j]; if(t.dead) continue;
-      if(s.x>t.x && s.x<t.x+t.w && s.y>t.y && s.y<t.y+t.h){
-        t.hp--; t.flash=1; SFX.hit(); burst(s.x,s.y,'#9be7ff',6,80,0.3,2);
+      if(missileHits(s,previousX,t)){
+        t.hp-=(s.damage||1); t.flash=1; SFX.hit(); burst(s.x,s.y,'#9be7ff',6,80,0.3,2);
         if(t.hp<=0){ t.dead=true; SFX.boom(); burst(t.x+9,t.y+9,'#9be7ff',16,110,0.6,2,120); maybeDrop(t.x+9,t.y+6); }
         kill=true; break;
       } } }
@@ -1778,7 +1829,7 @@ function killEnemy(e){
   else if(e.type==='flameGargoyle'){
     level.gargoyleDefeated=true;
     // The Gargoyle drops a chest; opening it releases a heart and a scroll.
-    pickups.push({x:e.x+e.w/2-13.5,y:e.y,w:27,h:21,kind:'chest',vy:-60,t:0,opened:false});
+    pickups.push({x:clamp(e.x+e.w/2-13.5,16,level.worldW-43),y:e.y,w:27,h:21,kind:'chest',vy:-60,t:0,opened:false});
   }
   else maybeDrop(e.x+e.w/2, e.y);
 }
@@ -2045,12 +2096,12 @@ function updateEnemies(dt){
         if(!pk.opened){
           pk.opened=true;
           pickups.push({x:pk.x-42,y:pk.y-12,w:16,h:14,kind:'heart',vy:-110,t:0,waitForLanding:true,landed:false});
-          pickups.push({x:pk.x+48,y:pk.y-12,w:24,h:24,kind:'scroll',vy:-110,t:0,waitForLanding:true,landed:false});
+          pickups.push({x:clamp(pk.x+48,16,level.worldW-40),y:pk.y-12,w:24,h:24,kind:'scroll',vy:-110,t:0,waitForLanding:true,landed:false});
           SFX.pickup();
         }
       } else {
         if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
-        else if(pk.kind==='scroll'){ level.scrollCollected=true; cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
+        else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
         else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
         SFX.pickup(); pickups.splice(i,1);
       }
@@ -2861,6 +2912,13 @@ function drawPlayer(){
     // and wand burst still occur. Standing casts use a short animation.
     shooting: player.shootAnimT>0 && player.onGround && !moving && !player.shieldUp,
     shieldUp: player.shieldUp, invuln: player.invuln>0.4, hurt: player.hurtT>0 });
+  if(chargeStartedAt!==null && !player.shieldUp){
+    const progress=chargeProgress(), cx=wx+7+player.face*19, cy=wy-3;
+    const radius=3+progress*5;
+    ctx.fillStyle=progress>=1?'rgba(219,164,255,.55)':'rgba(164,92,244,.28)';
+    ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.fill();
+    glyph('spark',cx,cy,progress>=1?'#fff0ff':'#c58bff');
+  }
   if(player.hurtT>0){ ctx.fillStyle='rgba(255,60,60,0.18)'; ctx.fillRect(wx-2, wy-2, player.w+6, player.h+4); }
 }
 
@@ -3152,7 +3210,8 @@ function drawShots(){
       if(missile && missile.complete && missile.naturalWidth){
         ctx.save();
         if(s.vx<0){ ctx.translate(x*2,0); ctx.scale(-1,1); }
-        ctx.drawImage(missile,x-7,s.y-5,14,10);
+        const size=s.charged?2:1;
+        ctx.drawImage(missile,x-7*size,s.y-5*size,14*size,10*size);
         ctx.restore();
       }
     }
@@ -3234,7 +3293,7 @@ function stars(x,y){
 }
 function drawHUD(){
   ctx.save(); ctx.translate(hudLeft,0);
-  R(6,6,63,shieldUnlocked?33:19,'#100d26dc');
+  R(6,6,63,magicChargeUnlocked?45:(shieldUnlocked?33:19),'#100d26dc');
   for(let i=0;i<3;i++){
     const hp=player.hp-i*2;
     glyph('heart',16+i*19,16,hp>=2?'#ff5676':hp===1?'#ff6583':'#59405b',1,2);
@@ -3246,7 +3305,17 @@ function drawHUD(){
     R(22,28,43*player.mana/100,6,player.mana<20?'#ffb354':'#42d2ce');
     R(22,28,43*player.mana/100,1,'#edffff');
   }
+  if(magicChargeUnlocked){
+    const progress=chargeProgress();
+    glyph('spark',14,44,progress>=1?'#fff0ff':'#d0a0ff');
+    R(22,41,43,6,'#443565'); R(22,41,43*progress,6,progress>=1?'#ffe4ff':'#ab66e9');
+  }
   ctx.restore();
+  if(magicChargeNoticeT>0){
+    R(VW/2-119,50,238,30,'#100d26ee');
+    txt('MAGIC CHARGE UNLOCKED',VW/2,55,8,'#edc3ff','center');
+    txt('HOLD SHOOT 0.65s, THEN RELEASE',VW/2,68,6,'#fff','center');
+  }
   // Show the player's world-space X and Y pixel positions in Verdant Garden, Twilight Ruins, and Volcanic Entrance.
   if(level && (level.theme==='garden' || stageNum===3 || stageNum===5 || stageNum===6)){
     const worldX=Math.max(0,Math.floor(player.x+player.w/2));
@@ -3437,7 +3506,7 @@ function frame(ts){
   }
   else if(state==='clear'){
     drawClear();
-    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===1){ startStage(2); } else if(stageNum===2){ startStage(3); } else if(stageNum===3){ startStage(4); } else { shieldUnlocked=false; setShieldEnabled(false); selectAttack('missile'); runTime=0; startStage(1); } }
+    if(stateAdvance || pressed['Enter']){ stateAdvance=false; pressed={}; if(stageNum===1){ startStage(2); } else if(stageNum===2){ startStage(3); } else if(stageNum===3){ startStage(4); } else { shieldUnlocked=false; setShieldEnabled(false); magicChargeUnlocked=false; magicChargeNoticeT=0; cancelMagicCharge(); selectAttack('missile'); runTime=0; startStage(1); } }
   }
   else if(state==='menu'){
     drawWorld(); // render only: all simulation clocks and attacks are frozen
