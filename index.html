@@ -1695,7 +1695,11 @@ function updatePlayer(dt){
   }
   // fell out of world
   if(player.y > (level.worldH||VH)+40){
-    if(stageNum===5 && player.x+player.w>2784 && player.x<2864){ state='clear'; stateAdvance=false; SFX.clear(); }
+    if(stageNum===5 && player.x+player.w>2784 && player.x<2864){
+      // Falling through Volcanic Entrance's end gap leads directly into Fiery Cave.
+      startStage(6);
+      return;
+    }
     else {
       player.hp -= 1; SFX.hurt();
       if(player.hp<=0){ player.dead=true; state='over'; stateAdvance=false; }
