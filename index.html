@@ -1192,6 +1192,8 @@ function buildStage(n){
         ledge(940,317,74),
         ledge(1044,267,74),
         S(1155,224,80,149),
+        // New 50px stone slab at x=1440, y=310.
+        {...ledge(1440,310,50),visualH:14},
         // Matching 149px-high raised floor, 100px wide, centered between the two existing raised walls.
         S(1635,224,100,149),
         // Fire Slug positioned on top of the 100px raised floor.
@@ -1219,6 +1221,8 @@ function buildStage(n){
         {type:'fireSlug',x:1080,y:0,floorY:267},
         {type:'flameBat',x:1145,y:340},
         {type:'charger',x:1270,y:0,stationary:true,initialDir:1},
+        {type:'fireSlug',x:1454,y:0,floorY:310}, // Fire Slug on top of the new slab.
+        {type:'flameBat',x:1454,y:340}, // Flame Bat below the new slab, near the floor.
         {type:'flameBat',x:800,y:2,triggerX:1150},
         {type:'flameBat',x:829,y:2,triggerX:1150},
         {type:'flameBat',x:858,y:2,triggerX:1150},
