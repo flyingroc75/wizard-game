@@ -609,6 +609,7 @@ var pressed = {}; // edge-triggered
 var lastDirection=1;
 const CHARGE_MS=650;
 var shootPhysicalDown=false, chargeStartedAt=null, releasedChargeMs=null;
+var powerShotReady=false, powerShotFireRequested=false;
 function shootHeld(){ return !!(keys.KeyJ || keys.KeyX || keys.KeyF || touch.shoot); }
 // Keyboard and touch share one logical shoot button. Use event time, not frame rate.
 function syncShootInput(cancel=false){
@@ -616,13 +617,15 @@ function syncShootInput(cancel=false){
   if(cancel || state!=='play' || !magicChargeUnlocked){
     chargeStartedAt=null; releasedChargeMs=null; shootPhysicalDown=down; return;
   }
-  if(down && !shootPhysicalDown && !player?.shieldUp) chargeStartedAt=performance.now();
+  if(down && !shootPhysicalDown && powerShotReady){
+    powerShotReady=false; powerShotFireRequested=true;
+  } else if(down && !shootPhysicalDown && !player?.shieldUp) chargeStartedAt=performance.now();
   if(!down && shootPhysicalDown && chargeStartedAt!==null){
     releasedChargeMs=performance.now()-chargeStartedAt; chargeStartedAt=null;
   }
   shootPhysicalDown=down;
 }
-function cancelMagicCharge(){ syncShootInput(true); }
+function cancelMagicCharge(){ syncShootInput(true); powerShotReady=false; powerShotFireRequested=false; }
 function chargeProgress(){ return chargeStartedAt===null?0:clamp((performance.now()-chargeStartedAt)/CHARGE_MS,0,1); }
 function press(code){
   if(code==='ArrowLeft'||code==='KeyA') lastDirection=-1;
@@ -1392,7 +1395,10 @@ function startStage(n, keepState){
   if(n===6) player.face = -1; // Wizard enters Fiery Cave facing left.
   // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
   if(n===5 || n===6) unlockShield();
-  if(n===6) unlockMagicCharge(); // the next Fire room follows the scroll reward
+  if(n===6){
+    unlockMagicCharge(); // the next Fire room follows the scroll reward
+    powerShotReady=true; // Enter Fiery Cave with one fully charged Power Shot stored.
+  }
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
   cam.x = (n===6) ? 480 : 0; cam.y = 0; shake=0;
   state = 'intro'; stateAdvance=false;
@@ -1633,11 +1639,17 @@ function updateMagicAttack(I){
     if(I.shoot && player.shootCd<=0) attack?.cast();
     return;
   }
-  // After the upgrade, a quick tap is a normal missile; a full hold casts once on release.
+  // A stored Power Shot fires on the next fresh press. A full hold stores it on release.
+  if(powerShotFireRequested){
+    powerShotFireRequested=false;
+    attack?.cast(true);
+    return;
+  }
   if(releasedChargeMs!==null){
     const charged=releasedChargeMs>=CHARGE_MS;
     releasedChargeMs=null;
-    if(charged || player.shootCd<=0) attack?.cast(charged);
+    if(charged) powerShotReady=true;
+    else if(player.shootCd<=0) attack?.cast();
   }
 }
 function updatePlayer(dt){
