@@ -2817,7 +2817,7 @@ function drawSolids(){
     if(t.hp<t.maxhp){ R(x, t.y-6, 18, 3, '#3a0d18'); R(x, t.y-6, 18*(t.hp/t.maxhp), 3, '#ff5a76'); }
   });
   // Simple downward arrow centered above the 80px floor opening.
-  if(stageNum===5){
+  if(stageNum===5 && level.scrollCollected){
     var arrowX=2824-cam.x;
     if(arrowX>-20 && arrowX<VW+20){
       R(arrowX-2,326,4,17,'#ffe17a');
