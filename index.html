@@ -2316,42 +2316,35 @@ function templeArch(x,y,w,h,color,edge){
 
 }
 function drawFieryInterlockWall(x,y,w,h,worldX){
-  // Chunky, staggered basalt blocks with stepped edges so each row locks into the next.
+  // Large, unmistakably interlocking basalt blocks with deep shadow seams.
   R(x,y,w,h,'#17111b');
-  const top=Math.max(y,-24), bottom=Math.min(y+h,VH+24);
-  const rowH=18, palette=['#392333','#482a35','#57303a','#63363b','#4a2a38'];
-  for(let ry=Math.floor((top-y)/rowH);y+ry*rowH<bottom;ry++){
-    const rowY=y+ry*rowH;
-    const stagger=(ry%2)*13;
-    let cursor=-((worldX+stagger)%27)-27;
-    let col=Math.floor((worldX+cursor)/27);
-    while(cursor<w+28){
-      const seed=Math.abs((col*73+ry*151+worldX*3)%997);
-      const bw=20+(seed%10);
-      const bh=13+(seed%5);
-      const sy=rowY+Math.floor(seed%3);
-      const sx=x+cursor;
-      const base=palette[seed%palette.length];
-      ctx.fillStyle='#211522';
+  const tileH=27, palette=['#392333','#482a35','#57303a','#63363b','#4a2a38'];
+  for(let row=0;row<Math.ceil(h/tileH);row++){
+    const yy=y+row*tileH, offset=(row%2)*23;
+    let cursor=-((worldX+offset)%46)-46, col=0;
+    while(cursor<w+46){
+      const seed=Math.abs((Math.floor((worldX+cursor)/46)*73+row*151+worldX*3)%997);
+      const bw=34+(seed%17), bh=Math.min(tileH-2,22+(seed%6));
+      const sx=x+cursor, sy=yy+Math.floor(seed%3), base=palette[seed%palette.length];
+      // Deep, uneven outline creates the interlocking silhouette.
+      ctx.fillStyle='#100d16';
       ctx.beginPath();
-      ctx.moveTo(sx+2,sy); ctx.lineTo(sx+bw-3,sy+1);
-      ctx.lineTo(sx+bw,sy+4); ctx.lineTo(sx+bw-1,sy+bh-3);
-      ctx.lineTo(sx+bw-4,sy+bh); ctx.lineTo(sx+3,sy+bh-1);
-      ctx.lineTo(sx,sy+bh-4); ctx.lineTo(sx+1,sy+3); ctx.closePath(); ctx.fill();
+      ctx.moveTo(sx+3,sy); ctx.lineTo(sx+bw-5,sy+1); ctx.lineTo(sx+bw,sy+6);
+      ctx.lineTo(sx+bw-2,sy+bh-4); ctx.lineTo(sx+bw-7,sy+bh);
+      ctx.lineTo(sx+5,sy+bh-1); ctx.lineTo(sx,sy+bh-6); ctx.closePath(); ctx.fill();
       ctx.fillStyle=base;
       ctx.beginPath();
-      ctx.moveTo(sx+3,sy+2); ctx.lineTo(sx+bw-4,sy+2);
-      ctx.lineTo(sx+bw-2,sy+5); ctx.lineTo(sx+bw-4,sy+bh-4);
-      ctx.lineTo(sx+4,sy+bh-3); ctx.lineTo(sx+2,sy+bh-6); ctx.closePath(); ctx.fill();
-      // Warm, broken upper facets catch the cave's lava light.
-      if(seed%4!==0){
-        ctx.fillStyle=seed%3===0?'#a64a32':'#87402f';
-        ctx.beginPath();
-        ctx.moveTo(sx+4,sy+3); ctx.lineTo(sx+bw-8,sy+3);
-        ctx.lineTo(sx+bw-12,sy+7); ctx.lineTo(sx+7,sy+8); ctx.closePath(); ctx.fill();
-      }
-      if(seed%5===0){ R(sx+bw-7,sy+bh-6,3,2,'#bd5733'); }
-      cursor+=bw-2; col++;
+      ctx.moveTo(sx+4,sy+3); ctx.lineTo(sx+bw-7,sy+3); ctx.lineTo(sx+bw-4,sy+7);
+      ctx.lineTo(sx+bw-7,sy+bh-5); ctx.lineTo(sx+7,sy+bh-4); ctx.lineTo(sx+3,sy+bh-8);
+      ctx.closePath(); ctx.fill();
+      // Broad, broken upper facets and occasional glowing mineral flecks.
+      ctx.fillStyle=seed%3===0?'#b65335':'#91432f';
+      ctx.beginPath();
+      ctx.moveTo(sx+7,sy+5); ctx.lineTo(sx+bw-13,sy+5);
+      ctx.lineTo(sx+bw-19,sy+10); ctx.lineTo(sx+10,sy+11); ctx.closePath(); ctx.fill();
+      R(sx+Math.floor(bw*.58),sy+Math.floor(bh*.58),Math.max(3,Math.floor(bw*.16)),2,'#713544');
+      if(seed%4===0) R(sx+bw-10,sy+bh-8,4,2,'#f07836');
+      cursor+=bw-4; col++;
     }
   }
 }
@@ -2797,33 +2790,11 @@ function stoneSlab(x,y,w,h,seed,visualH){
 function drawSolids(){
   level.solids.forEach(function(s){
     if(stageNum===6){
-      // Render the small slab beneath the third bat as a distinct stone platform so it stands out from the chamber walls.
-      const x=s.x-cam.x, y=s.y, w=s.w, h=s.h;
+      // Fiery Cave uses the dedicated large interlocking basalt wall texture.
+      const x=s.x-cam.x, y=s.y-cam.y, w=s.w, h=s.h;
       if(s.x===516 && s.y===93 && w===50){ stoneSlab(x,y,w,h,s.x,14); return; }
-      // Fully tile every Fiery Cave solid with opaque warm-brown pixel masonry.
-      if(x+w < -20 || x > VW+20 || y+h < cam.y-20 || y > cam.y+VH+20) return;
-      R(x,y,w,h,'#70452f');
-      const tileW=32, tileH=16;
-      for(let row=0;row<Math.ceil(h/tileH);row++){
-        const yy=y+row*tileH, hh=Math.min(tileH,y+h-yy);
-        const offset=(row%2)*16;
-        for(let col=-1;col<Math.ceil((w+offset)/tileW);col++){
-          const xx=x+col*tileW-offset, left=Math.max(x,xx);
-          const right=Math.min(x+w,xx+tileW), ww=right-left;
-          if(ww<=0) continue;
-          // Opaque block face fills the complete solid area, including clipped edge tiles.
-          R(left,yy,ww,hh,'#805236');
-          R(left,yy,ww,Math.min(2,hh),'#b47a4b');
-          R(left,yy+Math.max(0,hh-2),ww,Math.min(2,hh),'#513326');
-          if(ww>8 && hh>5){
-            R(left+3,yy+4,Math.min(7,ww-4),1,'#a87349');
-            R(Math.max(left,left+ww-7),yy+Math.min(8,hh-1),Math.min(3,ww),1,'#633d2c');
-          }
-          // Dark mortar joints remain inside the filled wall, never exposing the background.
-          if(col!==-1) R(left,yy,1,hh,'#573827');
-        }
-      }
-      R(x,y,w,1,'#c18a55');
+      if(x+w < -20 || x > VW+20 || y+h < -20 || y > VH+20) return;
+      drawFieryInterlockWall(x,y,w,h,s.x);
       return;
     }
     if((stageNum===3 || stageNum===5) && !s.oneWay && s.y!==(level.floorY||238)){
