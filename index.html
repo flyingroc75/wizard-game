@@ -1643,7 +1643,8 @@ function castMagicMissile(charged=false){
     } else player.shootCd = 0.08;
 }
 function updateMagicAttack(I){
-  if(player.shieldUp){ cancelMagicCharge(); return; }
+  // Shield use must not cancel the unlocked Power Shot or its stored/ongoing charge.
+  if(player.shieldUp) return;
   const attack=attacks.find(a=>a.id===selectedAttack);
   if(!magicChargeUnlocked){
     if(I.shoot && player.shootCd<=0) attack?.cast();
