@@ -626,7 +626,7 @@ function syncShootInput(cancel=false){
   shootPhysicalDown=down;
 }
 function cancelMagicCharge(){ syncShootInput(true); powerShotReady=false; powerShotFireRequested=false; }
-function chargeProgress(){ return chargeStartedAt===null?0:clamp((performance.now()-chargeStartedAt)/CHARGE_MS,0,1); }
+function chargeProgress(){ return powerShotReady?1:(chargeStartedAt===null?0:clamp((performance.now()-chargeStartedAt)/CHARGE_MS,0,1)); }
 function press(code){
   if(code==='ArrowLeft'||code==='KeyA') lastDirection=-1;
   if(code==='ArrowRight'||code==='KeyD') lastDirection=1;
@@ -2937,7 +2937,7 @@ function drawPlayer(){
     // and wand burst still occur. Standing casts use a short animation.
     shooting: player.shootAnimT>0 && player.onGround && !moving && !player.shieldUp,
     shieldUp: player.shieldUp, invuln: player.invuln>0.4, hurt: player.hurtT>0 });
-  if(chargeStartedAt!==null && !player.shieldUp){
+  if((chargeStartedAt!==null || powerShotReady) && !player.shieldUp){
     const progress=chargeProgress(), cx=wx+7+player.face*19, cy=wy-3;
     const radius=3+progress*5;
     ctx.fillStyle=progress>=1?'rgba(219,164,255,.55)':'rgba(164,92,244,.28)';
