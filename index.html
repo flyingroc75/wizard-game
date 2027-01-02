@@ -2221,7 +2221,7 @@ function updateEnemies(dt){
         if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
         else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(true); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
         else if(pk.kind==='bluePotion'){ if(hasCollectedBluePotion(stageNum)){ pickups.splice(i,1); continue; } markBluePotionCollected(stageNum); player.manaMax=140; player.mana=player.manaMax; cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
-        else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
+        else { player.mana = Math.min(player.manaMax, player.mana + 50); cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); } // Every mana drop restores up to 50 mana across all stages.
         if(pk.kind!=='bluePotion') SFX.pickup(); pickups.splice(i,1);
       }
     } else if(!pk.persistent && pk.kind!=='chest' && pk.kind!=='scroll' && pk.t>14) pickups.splice(i,1);
