@@ -1673,6 +1673,7 @@ function castMagicMissile(charged=false){
     if(charged || shots.length < 3){
       shots.push({ x: player.x + player.w/2 + player.face*15, y: player.y+8,
                    vx: player.face*265, vy:0, r:charged?10:5, life:1.4, damage:charged?3:1, charged });
+      if(charged) player.mana=Math.max(0,player.mana-10); // Each fired Power Shot costs 10 mana.
       player.shootCd = 0.24;
       player.shootAnimT = 0.12; // only an actual cast starts the pose
       SFX.shoot();
