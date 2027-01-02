@@ -1155,7 +1155,7 @@ var runTime = 0, shake = 0, flashT = 0;
 var stageTime = 0;
 
 function newPlayer(x,y){
-  return { x:x, y:y, w:14, h:25, vx:0, vy:0, face:1, hp:6, maxhp:6, mana:100,
+  return { x:x, y:y, w:14, h:25, vx:0, vy:0, face:1, hp:6, maxhp:6, mana:100, manaMax:100,
            onGround:false, coyote:0, jumpHold:0, shootCd:0, shootAnimT:0, invuln:0, shieldUp:false,
            animT:0, runAnimT:0, hurtT:0, lastSafe:{x:x,y:y}, dead:false };
 }
@@ -2194,7 +2194,7 @@ function updateEnemies(dt){
       } else {
         if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
         else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(true); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
-        else if(pk.kind==='bluePotion'){ player.mana=Math.min(140,player.mana+40); cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
+        else if(pk.kind==='bluePotion'){ player.manaMax=140; player.mana=Math.min(player.manaMax,player.mana+40); cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
         else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
         if(pk.kind!=='bluePotion') SFX.pickup(); pickups.splice(i,1);
       }
@@ -3467,8 +3467,8 @@ function drawHUD(){
   if(shieldUnlocked){
     glyph('shield',14,31,player.shieldUp?'#fff':'#75eee7');
     R(22,28,43,6,'#443565');
-    R(22,28,43*player.mana/140,6,player.mana<20?'#ffb354':'#42d2ce');
-    R(22,28,43*player.mana/140,1,'#edffff');
+    R(22,28,43*player.mana/player.manaMax,6,player.mana<20?'#ffb354':'#42d2ce');
+    R(22,28,43*player.mana/player.manaMax,1,'#edffff');
   }
   if(magicChargeUnlocked){
     const progress=chargeProgress();
