@@ -611,6 +611,12 @@ var lastDirection=1;
 const CHARGE_MS=650;
 var shootPhysicalDown=false, chargeStartedAt=null, releasedChargeMs=null;
 var powerShotReady=false, powerShotFireRequested=false;
+// Blue Potion is a one-time, game-wide collectible, persisted across reloads.
+var bluePotionCollected=(function(){ try { return localStorage.getItem('wizardGame.bluePotionCollected')==='1'; } catch(e) { return false; } })();
+function markBluePotionCollected(){
+  bluePotionCollected=true;
+  try { localStorage.setItem('wizardGame.bluePotionCollected','1'); } catch(e) {}
+}
 function shootHeld(){ return !!(keys.KeyJ || keys.KeyX || keys.KeyF || touch.shoot); }
 // Keyboard and touch share one logical shoot button. Use event time, not frame rate.
 function syncShootInput(cancel=false){
@@ -1430,7 +1436,7 @@ function buildStage(n){
   if(n===2){ pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:1712,y:128,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:2502,y:319,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
   if(n===3){ pickups.push({x:2012,y:142,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
    if(n===5){ pickups.push({x:2167,y:210,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
-  if(n===6){ pickups.push({x:20,y:382,w:16,h:20,kind:'bluePotion',vy:0,t:0,persistent:true}); }
+  if(n===6 && !bluePotionCollected){ pickups.push({x:20,y:382,w:16,h:20,kind:'bluePotion',vy:0,t:0,persistent:true}); }
   return L;
 }
 
@@ -2194,7 +2200,7 @@ function updateEnemies(dt){
       } else {
         if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
         else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(true); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
-        else if(pk.kind==='bluePotion'){ player.manaMax=140; player.mana=player.manaMax; cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
+        else if(pk.kind==='bluePotion'){ if(bluePotionCollected){ pickups.splice(i,1); continue; } markBluePotionCollected(); player.manaMax=140; player.mana=player.manaMax; cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
         else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
         if(pk.kind!=='bluePotion') SFX.pickup(); pickups.splice(i,1);
       }
