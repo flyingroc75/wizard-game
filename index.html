@@ -3469,7 +3469,8 @@ function stars(x,y){
 }
 function drawHUD(){
   ctx.save(); ctx.translate(hudLeft,0);
-  R(6,6,63,magicChargeUnlocked?45:(shieldUnlocked?33:19),'#100d26dc');
+  const manaGaugeW=43*player.manaMax/100;
+  R(6,6,Math.max(63,manaGaugeW+27),magicChargeUnlocked?45:(shieldUnlocked?33:19),'#100d26dc');
   for(let i=0;i<3;i++){
     const hp=player.hp-i*2;
     glyph('heart',16+i*19,16,hp>=2?'#ff5676':hp===1?'#ff6583':'#59405b',1,2);
@@ -3477,9 +3478,9 @@ function drawHUD(){
   }
   if(shieldUnlocked){
     glyph('shield',14,31,player.shieldUp?'#fff':'#75eee7');
-    R(22,28,43,6,'#443565');
-    R(22,28,43*player.mana/player.manaMax,6,player.mana<20?'#ffb354':'#42d2ce');
-    R(22,28,43*player.mana/player.manaMax,1,'#edffff');
+    R(22,28,manaGaugeW,6,'#443565');
+    R(22,28,manaGaugeW*player.mana/player.manaMax,6,player.mana<20?'#ffb354':'#42d2ce');
+    R(22,28,manaGaugeW*player.mana/player.manaMax,1,'#edffff');
   }
   if(magicChargeUnlocked){
     const progress=chargeProgress();
