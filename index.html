@@ -1142,9 +1142,9 @@ document.getElementById('stageBack').addEventListener('click',leaveStageMap);
 var shieldUnlocked = false;
 var shieldEnabled = false;
 var magicChargeUnlocked=false, magicChargeNoticeT=0;
-function unlockMagicCharge(){
+function unlockMagicCharge(showNotice){
   if(magicChargeUnlocked) return;
-  magicChargeUnlocked=true; magicChargeNoticeT=5; cancelMagicCharge();
+  magicChargeUnlocked=true; magicChargeNoticeT=showNotice?5:0; cancelMagicCharge();
   controls.shoot.setAttribute('aria-label','Tap for Magic Missile, hold and release to charge');
   SFX.jingle();
 }
@@ -1444,7 +1444,7 @@ function startStage(n, keepState){
   // Volcanic Entrance follows the Golem encounter, so the Shield is already earned.
   if(n===5 || n===6) unlockShield();
   if(n===6){
-    unlockMagicCharge(); // The scroll reward grants the Power Shot ability before Fiery Cave.
+    unlockMagicCharge(false); // The unlock notice belongs to the Volcanic Entrance scroll reward.
     powerShotReady=false; // The ability is available, but the wizard enters without a stored charge.
   }
   if(carriedHp !== null) player.hp = clamp(carriedHp, 0, player.maxhp);
@@ -2192,7 +2192,7 @@ function updateEnemies(dt){
         }
       } else {
         if(pk.kind==='heart'){ player.hp = Math.min(player.maxhp, player.hp+2); cue(pk.x-8, pk.y-12, 'heart', '#ff9db0'); }
-        else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
+        else if(pk.kind==='scroll'){ level.scrollCollected=true; unlockMagicCharge(true); cue(pk.x-8, pk.y-12, 'spark', '#ffe6a6'); SFX.gate(); }
         else if(pk.kind==='bluePotion'){ player.mana=Math.min(140,player.mana+40); cue(pk.x-10,pk.y-12,'gem','#63bfff'); cue(pk.x+5,pk.y-22,'spark','#b8edff'); SFX.manaBoost(); }
         else { player.mana = 100; cue(pk.x-10, pk.y-12, 'gem', '#9be7ff'); }
         if(pk.kind!=='bluePotion') SFX.pickup(); pickups.splice(i,1);
