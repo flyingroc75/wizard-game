@@ -3404,7 +3404,7 @@ function drawShots(){
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
-    else if(pk.kind==='bluePotion'){ ctx.save(); ctx.translate(x-4,pk.y+bob-5); ctx.scale(1.5,1.5); R(5,0,6,2,'#241b35'); R(4,2,8,2,'#a85e24'); R(5,2,6,2,'#e8a33a'); R(6,4,4,4,'#071c59'); R(5,4,6,4,'#b9eaff'); R(6,5,4,3,'#d9f4ff'); R(5,8,6,2,'#071c59'); R(3,9,10,3,'#071c59'); R(2,11,12,5,'#071c59'); R(3,10,10,7,'#b9eaff'); R(4,11,8,6,'#087be0'); R(5,11,6,6,'#22bfff'); R(4,12,3,4,'#f2fdff'); R(7,12,4,5,'#168df0'); R(5,16,6,2,'#071c59'); R(6,18,4,1,'#071c59'); R(6,8,4,2,'#071c59'); R(7,8,2,2,'#d9f4ff'); ctx.restore(); }
+    else if(pk.kind==='bluePotion'){ ctx.save(); ctx.translate(x-4,pk.y+bob-5); ctx.scale(1.5,1.5); /* Option 2: narrow neck, rounded shoulders, pear-shaped tapered base. */ R(5,0,6,2,'#241b35'); R(4,2,8,2,'#a85e24'); R(5,2,6,2,'#e8a33a'); R(6,4,4,3,'#071c59'); R(5,5,6,3,'#b9eaff'); R(4,7,8,3,'#071c59'); R(3,9,10,3,'#071c59'); R(2,11,12,5,'#071c59'); R(3,16,10,3,'#071c59'); R(5,19,6,2,'#071c59'); R(6,21,4,1,'#071c59'); R(4,8,8,9,'#b9eaff'); R(3,10,10,6,'#b9eaff'); R(4,11,8,6,'#087be0'); R(5,11,6,6,'#22bfff'); R(4,12,3,4,'#f2fdff'); R(7,12,4,5,'#168df0'); R(5,17,6,3,'#087be0'); R(6,18,4,2,'#22bfff'); ctx.restore(); }
     else if(pk.kind==='chest'){
       ctx.save();
       ctx.translate(x,pk.y+bob);
