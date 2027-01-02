@@ -1191,6 +1191,8 @@ function buildStage(n){
         {type:'flameBat',x:230,y:190},
         {type:'flameBat',x:470,y:190},
         {type:'flameBat',x:710,y:190},
+        // Standard bat waits below the middle Lava Drip and activates as the Wizard passes x=440 from the right.
+        {type:'flameBat',x:440,y:320,triggerX:440,triggerDir:-1},
         {type:'charger',x:596,y:123,initialDir:1},
         {type:'fireSlug',x:530,y:0,floorY:93},
         // Fire Slugs patrol the top of the lower extended wall.
@@ -2028,7 +2030,7 @@ function updateEnemies(dt){
     } else if(e.type==='flameBat'){
       // The bat activates within its trigger range, then relentlessly pursues the Wizard.
       const batDx=pcx-ecx, batDy=(player.y+player.h/2)-(e.y+e.h/2);
-      const batInRange=(e.triggerX!==undefined ? player.x+player.w>=e.triggerX : (Math.abs(batDx)<225 && Math.abs(batDy)<220)) && !player.dead;
+      const batInRange=(e.triggerX!==undefined ? (e.triggerDir===-1 ? player.x<=e.triggerX : player.x+player.w>=e.triggerX) : (Math.abs(batDx)<225 && Math.abs(batDy)<220)) && !player.dead;
       if(!e.alert && batInRange){
         e.alert=true; e.stateT=0; warningSound();
       }
