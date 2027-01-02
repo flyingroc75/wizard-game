@@ -1436,7 +1436,7 @@ function buildStage(n){
   if(n===2){ pickups.push({x:1452,y:326,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:1712,y:128,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); pickups.push({x:2502,y:319,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
   if(n===3){ pickups.push({x:2012,y:142,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
    if(n===5){ pickups.push({x:2167,y:210,w:16,h:14,kind:'heart',vy:0,t:0,persistent:true}); }
-  if(n===6 && !hasCollectedBluePotion(n)){ pickups.push({x:20,y:382,w:16,h:20,kind:'bluePotion',vy:0,t:0,persistent:true}); }
+  if(n===6 && !hasCollectedBluePotion(n)){ pickups.push({x:20,y:382,w:24,h:30,kind:'bluePotion',vy:0,t:0,persistent:true}); }
   return L;
 }
 
@@ -2179,8 +2179,8 @@ function updateEnemies(dt){
     var prevPickupY = pk.y;
     if(!pk.persistent){ pk.t += dt; pk.vy = Math.min(200, pk.vy+600*dt); pk.y += pk.vy*dt; }
     // Use Verdant Garden's floor/platform landing physics for pickups in every stage.
-    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?27:(pk.kind==='scroll'?24:(pk.kind==='bluePotion'?16:8)));
-    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?21:(pk.kind==='scroll'?24:(pk.kind==='bluePotion'?20:10)));
+    var pickupW = pk.kind==='heart'?16:(pk.kind==='chest'?27:(pk.kind==='scroll'?24:(pk.kind==='bluePotion'?24:8)));
+    var pickupH = pk.kind==='heart'?14:(pk.kind==='chest'?21:(pk.kind==='scroll'?24:(pk.kind==='bluePotion'?30:10)));
     var nextBottom = pk.y + pickupH;
     var pickupSolids = activeSolids();
     var landingY = null;
@@ -3404,7 +3404,7 @@ function drawShots(){
   pickups.forEach(function(pk){
     var x = pk.x-cam.x, bob = Math.round(Math.sin(pk.t*5)*1);
     if(pk.kind==='heart'){ glyph('heart',x+8,pk.y+bob+7,'#ff5676',1,2); R(x+5,pk.y+bob+3,2,2,'#ffd4c6'); }
-    else if(pk.kind==='bluePotion'){ R(x+4,pk.y+bob+3,8,14,'#267bd4'); R(x+5,pk.y+bob+1,6,4,'#b9eaff'); R(x+6,pk.y+bob,4,3,'#d9f4ff'); R(x+5,pk.y+bob+7,6,7,'#55bfff'); R(x+6,pk.y+bob+8,3,5,'#a7eaff'); R(x+3,pk.y+bob+5,2,7,'#164d9b'); R(x+13,pk.y+bob+5,2,7,'#164d9b'); }
+    else if(pk.kind==='bluePotion'){ ctx.save(); ctx.translate(x-4,pk.y+bob-5); ctx.scale(1.5,1.5); R(4,3,8,14,'#267bd4'); R(5,1,6,4,'#b9eaff'); R(6,0,4,3,'#d9f4ff'); R(5,7,6,7,'#55bfff'); R(6,8,3,5,'#a7eaff'); R(3,5,2,7,'#164d9b'); R(13,5,2,7,'#164d9b'); ctx.restore(); }
     else if(pk.kind==='chest'){
       ctx.save();
       ctx.translate(x,pk.y+bob);
